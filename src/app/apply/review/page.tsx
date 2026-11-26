@@ -119,6 +119,15 @@ export default function SummaryPage() {
               <p>City: {newApplyData?.studentCity || ""}</p>
               <p>Province: {newApplyData?.studentProvince || ""}</p>
               <p>Postal Code: {newApplyData?.studentPostalCode || ""}</p>
+              <p>
+                Where did you hear about us?:{" "}
+                {newApplyData?.referralSource || ""}
+              </p>
+              {newApplyData?.referralSource === "Other" && (
+                <p>
+                  Other source: {newApplyData?.referralSourceDetails || ""}
+                </p>
+              )}
               <Button onClick={() => handleEdit("step-one")}>Edit</Button>
             </div>
             <div>

@@ -88,6 +88,10 @@ const generatePDF = async (
         City: data.studentCity || "",
         Province: data.studentProvince || "",
         "Postal Code": data.studentPostalCode || "",
+        "Where did you hear about us": data.referralSource || "",
+        ...(data.referralSource === "Other"
+          ? { "Other source": data.referralSourceDetails || "" }
+          : {}),
       },
       yPos,
     );
@@ -180,7 +184,7 @@ const sendEmail = async (
       from: emailUser,
       to: campusEmail,
       subject: `Application Form for ${data.studentName} ${data.studentSurname}`,
-      text: `Application form submitted by ${data.studentName} ${data.studentSurname}. Attached is the application PDF.`,
+      text: `Application form submitted by ${data.studentName} ${data.studentSurname}.\n\nWhere did you hear about us: ${data.referralSource || ""}${data.referralSource === "Other" ? ` - ${data.referralSourceDetails || ""}` : ""}\n\nAttached is the application PDF.`,
       attachments: [
         {
           filename: `${data.studentName} ${data.studentSurname}.pdf`,
@@ -198,7 +202,7 @@ const sendEmail = async (
       from: emailUser,
       to: data.emailAddress, // Send to the student's email address
       subject: `Your Application Submission - ${data.studentName} ${data.studentSurname}`,
-      text: `Dear ${data.studentName},\n\nThank you for submitting your application to Limpopo Chefs Academy. We have successfully received your application, and our team will review it shortly.\n\nAttached is a copy of your application form for your reference.\n\nBest regards,\nLimpopo Chefs Academy\n\n---\nThis is an automated message, please do not reply to this email.`,
+      text: `Dear ${data.studentName},\n\nThank you for submitting your application to Limpopo Chefs Academy. We have successfully received your application, and our team will review it shortly.\n\nWhere did you hear about us: ${data.referralSource || ""}${data.referralSource === "Other" ? ` - ${data.referralSourceDetails || ""}` : ""}\n\nAttached is a copy of your application form for your reference.\n\nBest regards,\nLimpopo Chefs Academy\n\n---\nThis is an automated message, please do not reply to this email.`,
       attachments: [
         {
           filename: `${data.studentName} ${data.studentSurname}.pdf`,

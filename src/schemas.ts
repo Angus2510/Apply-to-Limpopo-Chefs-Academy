@@ -6,6 +6,16 @@ const passportRequiredCourses = [
   "International Exchange Program Diploma: Food Preparation & Culinary Arts - 17 Months",
   cruiseShipCourse,
 ] as const;
+const referralSourceOptions = [
+  "Instagram",
+  "Google",
+  "Facebook",
+  "TikTok",
+  "Billboard",
+  "Newspaper",
+  "Word of mouth",
+  "Other",
+] as const;
 
 const calculateAge = (dateOfBirth?: string) => {
   if (!dateOfBirth) return null;
@@ -63,6 +73,23 @@ export const stepOneSchema = z.object({
   studentCity: z.string().min(1, "City is required"),
   studentProvince: z.string().min(1, "Province is required"),
   studentPostalCode: z.string().min(1, "Postal code is required"),
+  referralSource: z.enum(referralSourceOptions, {
+    errorMap: () => ({
+      message: "Please select where you heard about us",
+    }),
+  }),
+  referralSourceDetails: z.string().optional(),
+}).superRefine((data, ctx) => {
+  if (
+    data.referralSource === "Other" &&
+    !data.referralSourceDetails?.trim()
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["referralSourceDetails"],
+      message: "Please tell us where you heard about us",
+    });
+  }
 });
 
 export const guardianFormSchema = z.object({
@@ -240,6 +267,8 @@ export const newApplyInitialValuesSchema = z.object({
   studentCity: z.string().optional(),
   studentProvince: z.string().optional(),
   studentPostalCode: z.string().optional(),
+  referralSource: z.string().optional(),
+  referralSourceDetails: z.string().optional(),
   guardianEmail: z.string().optional(),
   guardianPhone: z.string().optional(),
   guardianName: z.string().optional(),

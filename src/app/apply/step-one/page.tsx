@@ -47,6 +47,8 @@ export default function StepOneForm() {
     }
   }, [dataLoaded, newApplyData, form]);
 
+  const referralSource = form.watch("referralSource");
+
   const handleChange = (name: string, value: any) => {
     updateNewApplyDetails({ [name]: value });
   };
@@ -334,6 +336,77 @@ export default function StepOneForm() {
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="referralSource"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Where did you hear about us?{" "}
+                      <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <Select
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                        handleChange("referralSource", value);
+                        if (value !== "Other") {
+                          form.setValue("referralSourceDetails", "");
+                          handleChange("referralSourceDetails", "");
+                        }
+                      }}
+                      value={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select an option" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Instagram">Instagram</SelectItem>
+                        <SelectItem value="Google">Google</SelectItem>
+                        <SelectItem value="Facebook">Facebook</SelectItem>
+                        <SelectItem value="TikTok">TikTok</SelectItem>
+                        <SelectItem value="Billboard">Billboard</SelectItem>
+                        <SelectItem value="Newspaper">Newspaper</SelectItem>
+                        <SelectItem value="Word of mouth">
+                          Word of mouth
+                        </SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {referralSource === "Other" && (
+                <FormField
+                  control={form.control}
+                  name="referralSourceDetails"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Please specify{" "}
+                        <span className="text-red-500">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Tell us where you heard about us"
+                          type="text"
+                          {...field}
+                          onChange={(e) => {
+                            field.onChange(e);
+                            handleChange(
+                              "referralSourceDetails",
+                              e.target.value,
+                            );
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
               <FormField
                 control={form.control}
                 name="studentPostalCode"

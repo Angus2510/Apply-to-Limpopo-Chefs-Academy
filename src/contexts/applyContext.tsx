@@ -25,6 +25,8 @@ const defaultApply: NewApplyInitialValuesType = {
   studentCity: "",
   studentProvince: "",
   studentPostalCode: "",
+  referralSource: "",
+  referralSourceDetails: "",
   guardianEmail: "",
   guardianPhone: "",
   guardianName: "",
