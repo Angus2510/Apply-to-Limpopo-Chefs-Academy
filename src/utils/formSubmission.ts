@@ -1,6 +1,8 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import nodemailer from "nodemailer";
+import { readFile } from "fs/promises";
+import path from "path";
 import { NewApplyInitialValuesType } from "@/schemas";
 
 // Extend jsPDF type to include lastAutoTable
@@ -25,6 +27,7 @@ export const handleFinalSubmission = async (
     console.log("All operations completed successfully");
   } catch (error) {
     console.error("Error during final submission:", error);
+    throw error;
   }
 };
 
@@ -66,13 +69,31 @@ const generatePDF = async (
     };
 
     // Add header
+    const logo = await readFile(
+      path.join(process.cwd(), "public", "img", "logo.png"),
+    );
+    const logoProperties = doc.getImageProperties(logo);
+    const logoWidth = 75;
+    const logoHeight = (logoWidth * logoProperties.height) / logoProperties.width;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    doc.addImage(
+      logo,
+      "PNG",
+      (pageWidth - logoWidth) / 2,
+      10,
+      logoWidth,
+      logoHeight,
+      undefined,
+      "FAST",
+    );
+    const titleY = 10 + logoHeight + 10;
     doc
       .setFontSize(20)
       .setTextColor(40, 40, 40)
-      .text("Application Form", 105, 30, { align: "center" });
+      .text("Application Form", pageWidth / 2, titleY, { align: "center" });
 
     // Draw sections
-    let yPos = 50;
+    let yPos = titleY + 20;
     yPos = drawSection(
       "Student Details",
       {

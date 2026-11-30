@@ -338,6 +338,30 @@ export default function StepOneForm() {
               />
               <FormField
                 control={form.control}
+                name="studentPostalCode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Student Postal Code{" "}
+                      <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Student Postal Code"
+                        type="text"
+                        {...field}
+                        onChange={(e) => {
+                          field.onChange(e);
+                          handleChange("studentPostalCode", e.target.value);
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="referralSource"
                 render={({ field }) => (
                   <FormItem>
@@ -348,10 +372,14 @@ export default function StepOneForm() {
                     <Select
                       onValueChange={(value) => {
                         field.onChange(value);
-                        handleChange("referralSource", value);
                         if (value !== "Other") {
                           form.setValue("referralSourceDetails", "");
-                          handleChange("referralSourceDetails", "");
+                          updateNewApplyDetails({
+                            referralSource: value,
+                            referralSourceDetails: "",
+                          });
+                        } else {
+                          handleChange("referralSource", value);
                         }
                       }}
                       value={field.value}
@@ -407,30 +435,6 @@ export default function StepOneForm() {
                   )}
                 />
               )}
-              <FormField
-                control={form.control}
-                name="studentPostalCode"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Student Postal Code{" "}
-                      <span className="text-red-500">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Student Postal Code"
-                        type="text"
-                        {...field}
-                        onChange={(e) => {
-                          field.onChange(e);
-                          handleChange("studentPostalCode", e.target.value);
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               <div className="col-span-1 md:col-span-2 flex justify-end">
                 <Button type="submit" className="w-full md:w-auto">
                   Next
