@@ -317,3 +317,13 @@ export const newApplyInitialValuesSchema = z.object({
 export type NewApplyInitialValuesType = z.infer<
   typeof newApplyInitialValuesSchema
 >;
+
+export function getInvalidApplicationStep(data: NewApplyInitialValuesType) {
+  const steps = [
+    ["step-one", stepOneSchema],
+    ["step-two", guardianFormSchema],
+    ["step-three", educationFormSchema],
+    ["step-four", studyDetailsSchema],
+  ] as const;
+  return steps.find(([, schema]) => !schema.safeParse(data).success)?.[0] ?? null;
+}

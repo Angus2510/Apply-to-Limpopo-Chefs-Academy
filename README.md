@@ -1,5 +1,56 @@
 This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
 
+## Application storage and payments
+
+After reviewing, applicants choose whether to pay the R350 application fee
+through Yoco or pay later and submit from the payment page. Applications and
+the chosen option are saved in Supabase before any Yoco redirect. The existing application emails
+are sent after saving. If email delivery fails, the application remains saved,
+its `email_status` is marked `failed`, and the applicant is advised to contact
+admissions. Monitor failed or pending email statuses in Supabase.
+
+1. Create a Supabase project and run
+   [`supabase/migrations/20261201000000_applications.sql`](supabase/migrations/20261201000000_applications.sql)
+   in its SQL editor. Row-level security is enabled with no public access
+   policies; application records contain sensitive personal information.
+2. Set the following server-side environment variables in `.env.local` and in
+   the deployment environment. Never expose the service role or Yoco secrets
+   through `NEXT_PUBLIC_` variables or commit them to the repository.
+
+   ```text
+   SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+   SUPABASE_SECRET_KEY=YOUR_SUPABASE_SECRET_KEY
+   APP_URL=https://YOUR_VERIFIED_DOMAIN
+   YOCO_SECRET_KEY=YOUR_YOCO_SECRET_KEY
+   YOCO_WEBHOOK_SECRET=YOUR_YOCO_WEBHOOK_SECRET
+   ```
+
+   Find the server-side secret key in Supabase under **Settings > API Keys**.
+   The older `SUPABASE_SERVICE_ROLE_KEY` is also supported for existing setups.
+
+3. Configure `SMTP_HOST`, `SMTP_PORT`, `EMAIL_USER` and `EMAIL_PASS` for
+   application email delivery. Configure the existing reCAPTCHA variables as
+   appropriate for the deployment.
+4. Register `https://YOUR_VERIFIED_DOMAIN/api/yoco/webhook` using the
+   [Yoco Checkout API webhook registration](https://developer.yoco.com/guides/online-payments/webhooks/listen-for-events).
+   Save the returned webhook secret as `YOCO_WEBHOOK_SECRET` and enable
+   `payment.succeeded` events. Use Yoco test keys and a publicly accessible HTTPS
+   webhook for testing; live keys require a verified domain.
+
+The browser returning from Yoco does not confirm payment. Only a verified Yoco
+webhook marks an application `paid`; applicants can check the status on the
+payment page. A cancelled or failed checkout can be retried using the same
+checkout, or the applicant can choose to pay later. Check Yoco and Supabase if
+confirmation remains pending, and reconcile refunds manually.
+
+Run the focused payment tests with `node --test tests/payment.test.cjs`.
+
+The optional server-side PostgreSQL helper in `src/lib/db.ts` uses
+`DATABASE_URL`. Set it in `.env.local` as a PostgreSQL connection URI using
+your Supabase connection parameters and database password; never commit the
+URI or share the password in chat. The application submission flow currently
+uses the Supabase API settings above, not this helper.
+
 ## Getting Started
 
 First, run the development server:

@@ -10,25 +10,32 @@ export default function ApplyLayout({
 }) {
   return (
     <AddApplyContextProvider>
-    <div className="min-h-screen flex flex-col lg:flex-row">
-      {/* Step Navigation as Sidebar for Desktop */}
-      <div className="hidden lg:block lg:w-[20%] lg:fixed lg:h-full lg:overflow-y-auto p-4 bg-white shadow-md">
-        <StepNavigation />
-      </div>
-      {/* Page Content */}
-      <div className="w-full lg:ml-[20%] flex flex-col items-center justify-start p-4 lg:p-8">
-        {/* Page Header */}
-        <div className="w-full max-w-3xl mx-auto">
-          <PageHeader title="Application" />
-        </div>
-        {/* Step Navigation for Mobile */}
-        <div className="lg:hidden w-full mb-4">
+      <div className="min-h-screen bg-[#f6f5f0]">
+        <aside className="fixed inset-y-0 left-0 hidden w-72 flex-col overflow-y-auto border-r border-[#e6e9e1] bg-white px-6 py-9 lg:flex">
           <StepNavigation />
+          <div className="application-sidebar-image mt-10 min-h-56 rounded-xl" aria-hidden="true" />
+          <p className="mt-4 text-xs leading-relaxed text-[#737b70]">
+            A place to learn, create and grow.
+          </p>
+        </aside>
+        <div className="lg:ml-72">
+          <div className="border-b border-[#e8ebe4] bg-white">
+            <PageHeader />
+          </div>
+          <div className="mx-auto w-full max-w-5xl px-4 pb-12 pt-5 sm:px-8 lg:px-10 lg:pt-8">
+            <div className="application-hero flex min-h-44 items-end overflow-hidden rounded-2xl px-6 py-7 sm:min-h-52 sm:px-9 sm:py-9">
+              <div className="relative max-w-lg text-white">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#dfebd7]">Limpopo Chefs Academy</p>
+                <p className="mt-2 font-serif text-3xl leading-tight sm:text-4xl">Your culinary journey starts here.</p>
+              </div>
+            </div>
+            <div className="mt-5 rounded-xl border border-[#e6e9e1] bg-white p-5 shadow-sm lg:hidden">
+              <StepNavigation />
+            </div>
+            <div className="application-content mx-auto mt-5 w-full max-w-3xl">{children}</div>
+          </div>
         </div>
-        {/* Main Content */}
-        <div className="w-full max-w-3xl mx-auto mt-4">{children}</div>
       </div>
-    </div>
     </AddApplyContextProvider>
   );
 }

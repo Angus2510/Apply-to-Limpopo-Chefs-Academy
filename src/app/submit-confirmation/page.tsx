@@ -3,8 +3,14 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
 
 export default function SubmitConfirmation() {
+  useEffect(() => {
+    sessionStorage.removeItem("applicationId");
+    sessionStorage.removeItem("applicationAccessToken");
+    sessionStorage.removeItem("applicationSubmitted");
+  }, []);
   return (
     <main className="flex min-h-screen flex-col items-center justify-center">
       <Card className="w-full max-w-md mx-auto mt-4">

@@ -150,10 +150,7 @@ const sendEmail = async (
     const emailPass = process.env.EMAIL_PASS;
 
     if (!smtpHost || !smtpPort || !emailUser || !emailPass) {
-      console.warn(
-        "SMTP is not configured. Skipping email delivery and keeping the submission flow alive.",
-      );
-      return;
+      throw new Error("SMTP is not configured");
     }
 
     const transporter = nodemailer.createTransport({

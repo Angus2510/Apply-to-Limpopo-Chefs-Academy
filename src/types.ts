@@ -8,4 +8,5 @@ export enum ApplyRoutes {
   EDUCATION_DETAILS = "/apply/step-three",
   STUDY_DETAILS = "/apply/step-four",
   REVIEW_APPLICATION = "/apply/review",
+  PAYMENT = "/apply/payment",
 }

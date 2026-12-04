@@ -59,6 +59,29 @@
   }
 }
 
+.application-hero {
+  background:
+    linear-gradient(90deg, rgba(20, 42, 27, 0.94), rgba(20, 42, 27, 0.58)),
+    url("/img/Banner.png") center 45% / cover;
+}
+
+.application-sidebar-image {
+  background:
+    linear-gradient(0deg, rgba(20, 42, 27, 0.25), transparent 60%),
+    url("/img/Confident%20Chefs%20in%20a%20Professional%20Kitchen.png") center 35% / cover;
+}
+
+.application-content > main {
+  min-height: 0;
+}
+
+.application-content > main > .rounded-lg {
+  margin-top: 0;
+  border-color: #e6e9e1;
+  border-radius: 1rem;
+  box-shadow: 0 12px 35px rgba(37, 48, 34, 0.06);
+}
+
 @layer base {
   * {
     @apply border-border;
