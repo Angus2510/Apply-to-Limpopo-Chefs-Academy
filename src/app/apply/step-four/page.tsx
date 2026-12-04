@@ -60,7 +60,7 @@ const getBooleanRadioValue = (value?: boolean) =>
 const accommodationOptions = {
   Mokopane: [
     {
-      label: "Single Room (Hooge 86) - R5 500.00/Month",
+      label: "Single Room (Hooge 86) - R5 800.00/Month",
       value: "Single Room (Hooge 86) - R5 800.00/Month",
     },
     {
