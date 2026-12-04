@@ -39,7 +39,9 @@ admissions. Monitor failed or pending email statuses in Supabase.
 
 The browser returning from Yoco does not confirm payment. Only a verified Yoco
 webhook marks an application `paid`; applicants can check the status on the
-payment page. A cancelled or failed checkout can be retried using the same
+payment page. After returning from a successful checkout, the payment page
+checks for confirmation automatically and returns the applicant to the main
+application page once payment is confirmed. A cancelled or failed checkout can be retried using the same
 checkout, or the applicant can choose to pay later. Check Yoco and Supabase if
 confirmation remains pending, and reconcile refunds manually.
 

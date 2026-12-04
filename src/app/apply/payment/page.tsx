@@ -59,6 +59,14 @@ export default function PaymentPage() {
   const refreshStatus = useCallback(async () => {
     try {
       const data = await requestPayment("status");
+      if (data.paymentStatus === "paid") {
+        sessionStorage.removeItem("applicationId");
+        sessionStorage.removeItem("applicationAccessToken");
+        sessionStorage.removeItem("applicationSubmitted");
+        const email = data.emailStatus === "sent" ? "sent" : "unconfirmed";
+        router.replace(`/apply?payment=success&email=${email}`);
+        return;
+      }
       setStatus(data.paymentStatus);
       setEmailStatus(data.emailStatus);
       setError("");
@@ -67,7 +75,7 @@ export default function PaymentPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     setResult(new URLSearchParams(window.location.search).get("result") || "");
@@ -79,6 +87,22 @@ export default function PaymentPage() {
       setLoading(false);
     }
   }, [refreshStatus]);
+
+  useEffect(() => {
+    if (!submitted || loading || result !== "returned" || status === "paid" || error) return;
+
+    let checking = false;
+    const timer = window.setInterval(async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        await refreshStatus();
+      } finally {
+        checking = false;
+      }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [submitted, loading, result, status, error, refreshStatus]);
 
   async function continuePayment(action: PaymentChoice) {
     const data = await requestPayment(action);
@@ -221,16 +245,10 @@ export default function PaymentPage() {
               <div><Link className="underline" href="/apply/review">Return to review</Link></div>
             </>
           )}
-          {!loading && submitted && emailStatus && status === "paid" && (
-            <>
-              <p>Your payment has been confirmed. Thank you.</p>
-              <Button onClick={() => router.push("/submit-confirmation")}>Continue</Button>
-            </>
-          )}
           {!loading && submitted && emailStatus && status !== "paid" && (
             <>
               {result === "returned" && (
-                <p>Payment confirmation is pending. Please check the status before attempting another payment.</p>
+                <p>Payment confirmation is pending. We will check the status automatically before returning you to the application page.</p>
               )}
               {(result === "cancelled" || result === "failed") && (
                 <p>Payment was cancelled or failed. You can try again or pay later.</p>
