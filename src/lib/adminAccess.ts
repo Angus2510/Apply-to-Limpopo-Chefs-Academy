@@ -1,7 +1,13 @@
 import { getServerSession } from "next-auth";
 import { options } from "@/app/api/auth/[...nextauth]/options";
 
-const required = ["NEXTAUTH_SECRET", "NEXTAUTH_URL", "LOGIN_EMAIL", "LOGIN_PASSWORD"];
+// NextAuth derives its URL from VERCEL_URL on Vercel, so NEXTAUTH_URL is only needed elsewhere.
+const required = [
+  "NEXTAUTH_SECRET",
+  ...(process.env.VERCEL ? [] : ["NEXTAUTH_URL"]),
+  "LOGIN_EMAIL",
+  "LOGIN_PASSWORD",
+];
 
 export type AdminAccess =
   | { status: "ok" }
