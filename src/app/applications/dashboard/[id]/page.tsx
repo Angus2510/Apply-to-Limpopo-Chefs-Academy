@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { getServerSession } from "next-auth";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { options } from "@/app/api/auth/[...nextauth]/options";
+import { checkAdminAccess } from "@/lib/adminAccess";
 import { findAdminApplication } from "@/lib/applications";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +18,16 @@ function valueText(value: unknown) {
 }
 
 export default async function ApplicationDetails({ params }: { params: { id: string } }) {
-  const session = await getServerSession(options);
-  if (!session) redirect("/applications/login");
+  const access = await checkAdminAccess();
+  if (access.status === "login") redirect("/applications/login");
+  if (access.status === "error") {
+    return (
+      <main className="mx-auto max-w-2xl p-6">
+        <Link href="/applications/dashboard" className="text-blue-700 underline">Back to applications</Link>
+        <p role="alert" className="mt-4 rounded border border-red-300 bg-red-50 p-4 text-red-800">{access.message}</p>
+      </main>
+    );
+  }
   if (!z.string().uuid().safeParse(params.id).success) notFound();
 
   const application = await findAdminApplication(params.id);

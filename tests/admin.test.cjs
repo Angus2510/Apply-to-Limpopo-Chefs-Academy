@@ -106,9 +106,8 @@ test("admin database queries paginate and never select the access token", async 
 test("dashboard and details reject unauthenticated access before reading data", async () => {
   let reads = 0;
   const mocks = {
-    "next-auth": { getServerSession: async () => null },
+    "@/lib/adminAccess": { checkAdminAccess: async () => ({ status: "login" }) },
     "next/navigation": { redirect: () => { throw new Error("redirect"); }, notFound: () => { throw new Error("not found"); } },
-    "@/app/api/auth/[...nextauth]/options": { options: {} },
     "@/lib/applications": {
       listAdminApplications: async () => { reads++; },
       getReferralCounts: async () => { reads++; },
@@ -131,8 +130,7 @@ test("authenticated dashboard shows referral totals and paginated applications",
   };
   let page;
   const dashboard = load(String.raw`src\app\applications\dashboard\page.tsx`, {
-    "next-auth": { getServerSession: async () => ({ user: {} }) },
-    "@/app/api/auth/[...nextauth]/options": { options: {} },
+    "@/lib/adminAccess": { checkAdminAccess: async () => ({ status: "ok" }) },
     "@/lib/applications": {
       ADMIN_PAGE_SIZE: 25,
       listAdminApplications: async (value) => { page = value; return Array(26).fill(application); },
@@ -148,15 +146,15 @@ test("authenticated dashboard shows referral totals and paginated applications",
   assert.match(html, /Google/);
   assert.match(html, /Not provided/);
   assert.match(html, /Example Applicant/);
+  assert.match(html, /href="\/apply"[^>]*>Back to application site/);
   assert.match(html, /dashboard\?page=3/);
 });
 
 test("application details display form values and reject invalid IDs", async () => {
   let reads = 0;
   const details = load(String.raw`src\app\applications\dashboard\[id]\page.tsx`, {
-    "next-auth": { getServerSession: async () => ({ user: {} }) },
+    "@/lib/adminAccess": { checkAdminAccess: async () => ({ status: "ok" }) },
     "next/navigation": { notFound: () => { throw new Error("not found"); } },
-    "@/app/api/auth/[...nextauth]/options": { options: {} },
     "@/lib/applications": {
       findAdminApplication: async (id) => {
         reads++;
@@ -176,6 +174,35 @@ test("application details display form values and reject invalid IDs", async () 
   assert.match(html, /Friend/);
   assert.match(html, /Has Criminal Record/);
   assert.match(html, />No</);
+});
+
+test("missing admin configuration shows a message instead of crashing", async () => {
+  const names = ["NEXTAUTH_SECRET", "NEXTAUTH_URL", "LOGIN_EMAIL", "LOGIN_PASSWORD"];
+  const old = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  let sessionChecks = 0;
+  const { checkAdminAccess } = load(String.raw`src\lib\adminAccess.ts`, {
+    "next-auth": { getServerSession: async () => { sessionChecks++; throw new Error("NO_SECRET"); } },
+    "@/app/api/auth/[...nextauth]/options": { options: {} },
+  });
+  const dashboard = load(String.raw`src\app\applications\dashboard\page.tsx`, {
+    "@/lib/adminAccess": { checkAdminAccess },
+    "next/navigation": { redirect: () => { throw new Error("redirect"); } },
+    "@/lib/applications": { ADMIN_PAGE_SIZE: 25 },
+  }).default;
+  names.forEach((name) => delete process.env[name]);
+  try {
+    const html = renderToStaticMarkup(await dashboard({ searchParams: {} }));
+    assert.match(html, /NEXTAUTH_SECRET/);
+    assert.match(html, /Back to application site/);
+    assert.equal(sessionChecks, 0);
+    names.forEach((name) => { process.env[name] = "set"; });
+    assert.equal((await checkAdminAccess()).status, "error");
+    assert.equal(sessionChecks, 1);
+  } finally {
+    for (const name of names) {
+      if (old[name] === undefined) delete process.env[name]; else process.env[name] = old[name];
+    }
+  }
 });
 
 test("credentials cannot authenticate when admin configuration is missing", async () => {
