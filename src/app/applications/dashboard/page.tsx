@@ -1,42 +1,80 @@
-"use client";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
+import { options } from "@/app/api/auth/[...nextauth]/options";
+import { ADMIN_PAGE_SIZE, getReferralCounts, listAdminApplications } from "@/lib/applications";
 
-export default function Dashboard() {
-  const [inputValue, setInputValue] = useState("");
+export const dynamic = "force-dynamic";
 
-  const handleSubmit = () => {
-    if (!inputValue) {
-      console.error("Input is empty");
-      return;
-    }
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: { page?: string };
+}) {
+  const session = await getServerSession(options);
+  if (!session) redirect("/applications/login");
 
-    // Your logic here, you can replace this with your desired functionality
-    console.log("Submitted value:", inputValue);
-  };
+  const requestedPage = Number(searchParams.page);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1000000
+    ? requestedPage
+    : 1;
+  const [applications, referrals] = await Promise.all([
+    listAdminApplications(page),
+    getReferralCounts(),
+  ]);
+  const total = referrals.reduce((sum, item) => sum + Number(item.application_count), 0);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="bg-white shadow p-4 fixed w-full z-10">
-        <div className="container mx-auto flex justify-between items-center">
-          <h1 className="text-2xl font-bold">Dashboard</h1>
-        </div>
+    <main className="mx-auto max-w-6xl space-y-8 p-6">
+      <header>
+        <h1 className="text-3xl font-bold">Applications dashboard</h1>
+        <p className="text-gray-600">Submitted applications: {total}</p>
       </header>
-      <main className="flex-grow pt-20 p-8">
-        <h2 className="text-xl font-semibold">Your Form</h2>
-        <div className="mt-4">
-          <input
-            type="text"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Enter some value"
-            className="border p-2 mr-2 w-full max-w-md"
-          />
-          <Button onClick={handleSubmit} className="w-auto">
-            Submit
-          </Button>
+      <section>
+        <h2 className="text-xl font-semibold">How applicants heard about us</h2>
+        <p className="text-sm text-gray-600">Counts are for submitted applications, not website visitors.</p>
+        {referrals.length === 0 ? <p className="mt-2">No submitted applications yet.</p> : (
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {referrals.map((item) => (
+              <li key={item.source} className="rounded border bg-white p-3">
+                <span>{item.source}</span>: <strong>{item.application_count}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section>
+        <h2 className="text-xl font-semibold">Applications</h2>
+        <div className="mt-3 overflow-x-auto rounded border bg-white">
+          <table className="w-full text-left text-sm">
+            <thead><tr className="border-b">
+              <th className="p-3">Applicant</th><th className="p-3">Submitted</th>
+              <th className="p-3">Referral source</th><th className="p-3">Payment</th><th className="p-3">Email</th>
+            </tr></thead>
+            <tbody>
+              {applications.slice(0, ADMIN_PAGE_SIZE).map((application) => (
+                <tr key={application.id} className="border-b">
+                  <td className="p-3">
+                    <Link className="text-blue-700 underline" href={`/applications/dashboard/${application.id}`}>
+                      {[application.application_data.studentName, application.application_data.studentSurname].filter(Boolean).join(" ") || application.id}
+                    </Link>
+                  </td>
+                  <td className="p-3">{new Date(application.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })}</td>
+                  <td className="p-3">{application.application_data.referralSource || "Not provided"}</td>
+                  <td className="p-3">{application.payment_status}</td>
+                  <td className="p-3">{application.email_status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {applications.length === 0 && <p className="p-3">No applications on this page.</p>}
         </div>
-      </main>
-    </div>
+        <nav className="mt-4 flex gap-4" aria-label="Application pages">
+          {page > 1 && <Link className="text-blue-700 underline" href={`/applications/dashboard?page=${page - 1}`}>Previous</Link>}
+          <span>Page {page}</span>
+          {applications.length > ADMIN_PAGE_SIZE && <Link className="text-blue-700 underline" href={`/applications/dashboard?page=${page + 1}`}>Next</Link>}
+        </nav>
+      </section>
+    </main>
   );
 }

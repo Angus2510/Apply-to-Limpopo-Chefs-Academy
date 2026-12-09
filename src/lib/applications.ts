@@ -13,6 +13,23 @@ export type Application = {
   yoco_redirect_url: string | null;
 };
 
+export type AdminApplication = {
+  id: string;
+  created_at: string;
+  application_data: NewApplyInitialValuesType;
+  email_status: Application["email_status"];
+  payment_choice: Application["payment_choice"];
+  payment_status: Application["payment_status"];
+  yoco_checkout_id: string | null;
+  yoco_payment_id: string | null;
+  paid_at: string | null;
+};
+
+export type ReferralCount = {
+  source: string;
+  application_count: number;
+};
+
 export function tokenHash(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -80,5 +97,31 @@ export async function updateApplication(
     method: "PATCH",
     headers: { Prefer: "return=representation" },
     body: JSON.stringify(values),
+  });
+}
+
+const adminColumns = "id,created_at,application_data,email_status,payment_choice,payment_status,yoco_checkout_id,yoco_payment_id,paid_at";
+export const ADMIN_PAGE_SIZE = 25;
+
+export async function listAdminApplications(page: number) {
+  const query = new URLSearchParams({
+    select: adminColumns,
+    order: "created_at.desc,id.desc",
+    limit: String(ADMIN_PAGE_SIZE + 1),
+    offset: String((page - 1) * ADMIN_PAGE_SIZE),
+  });
+  return databaseRequest<AdminApplication[]>(`applications?${query}`);
+}
+
+export async function findAdminApplication(id: string) {
+  const query = new URLSearchParams({ id: `eq.${id}`, select: adminColumns });
+  const rows = await databaseRequest<AdminApplication[]>(`applications?${query}`);
+  return rows[0] ?? null;
+}
+
+export async function getReferralCounts() {
+  return databaseRequest<ReferralCount[]>("rpc/application_referral_counts", {
+    method: "POST",
+    body: "{}",
   });
 }

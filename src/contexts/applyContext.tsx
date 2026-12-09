@@ -91,9 +91,9 @@ export const AddApplyContextProvider = ({
 
   const updateNewApplyDetails = useCallback(
     (applyDetails: Partial<NewApplyInitialValuesType>) => {
-      setNewApplyData({ ...newApplyData, ...applyDetails });
+      setNewApplyData((current) => ({ ...current, ...applyDetails }));
     },
-    [newApplyData],
+    [],
   );
 
   const saveDataToLocalStorage = (

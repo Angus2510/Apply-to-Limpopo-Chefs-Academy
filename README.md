@@ -47,6 +47,35 @@ confirmation remains pending, and reconcile refunds manually.
 
 Run the focused payment tests with `node --test tests/payment.test.cjs`.
 
+## Applications dashboard
+
+The database stores each submitted application's validated form fields in
+`applications.application_data`, along with its submission time, payment
+choice and status, Yoco payment references, and email delivery status. An
+access-token hash is also stored for the applicant's payment flow. The form
+progress is stored only in the applicant's browser until final submission;
+abandoned drafts are not saved to Supabase. Uploaded files are not part of
+the current application form.
+
+Run
+[`supabase/migrations/20261209000000_application_referral_counts.sql`](supabase/migrations/20261209000000_application_referral_counts.sql)
+after the applications migration. Visit `/applications/login` to access the
+dashboard and individual submitted applications. Configure `LOGIN_EMAIL`,
+`LOGIN_PASSWORD`, `NEXTAUTH_SECRET`, and `NEXTAUTH_URL` as server-side
+environment variables; `NEXTAUTH_URL` must be the deployed site's HTTPS URL.
+Use a unique, strong password and a strong random NextAuth secret. The existing
+login is a single shared account, not individual accounts or an audit trail;
+restrict access to trusted staff and protect the login against brute-force
+attacks at the deployment layer before exposing it publicly.
+
+The dashboard counts submitted applications by their recorded referral source;
+it does not track visitors or incomplete applications. Older submissions without
+a source appear as "Not provided". Data that was not captured in an earlier
+submission cannot be recovered by this dashboard.
+
+Run the focused dashboard and submission tests with
+`node --test tests/admin.test.cjs tests/payment.test.cjs`.
+
 The optional server-side PostgreSQL helper in `src/lib/db.ts` uses
 `DATABASE_URL`. Set it in `.env.local` as a PostgreSQL connection URI using
 your Supabase connection parameters and database password; never commit the

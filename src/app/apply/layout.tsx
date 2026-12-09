@@ -2,6 +2,20 @@ import React from 'react';
 import PageHeader from '@/components/PageHeader';
 import StepNavigation from '@/components/StepNavigation';
 import { AddApplyContextProvider } from '@/contexts/applyContext';
+import Link from 'next/link';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+function AdminLink({ className }: { className?: string }) {
+  return (
+    <Link
+      href="/applications/dashboard"
+      className={cn(buttonVariants({ variant: "outline", size: "sm" }), className)}
+    >
+      Admin
+    </Link>
+  );
+}
 
 export default function ApplyLayout({
   children,
@@ -12,6 +26,7 @@ export default function ApplyLayout({
     <AddApplyContextProvider>
       <div className="min-h-screen bg-[#f6f5f0]">
         <aside className="fixed inset-y-0 left-0 hidden w-72 flex-col overflow-y-auto border-r border-[#e6e9e1] bg-white px-6 py-9 lg:flex">
+          <AdminLink className="mb-8 self-start" />
           <StepNavigation />
           <div className="application-sidebar-image mt-10 min-h-56 rounded-xl" aria-hidden="true" />
           <p className="mt-4 text-xs leading-relaxed text-[#737b70]">
@@ -19,7 +34,8 @@ export default function ApplyLayout({
           </p>
         </aside>
         <div className="lg:ml-72">
-          <div className="border-b border-[#e8ebe4] bg-white">
+          <div className="relative border-b border-[#e8ebe4] bg-white">
+            <AdminLink className="absolute left-4 top-1/2 -translate-y-1/2 lg:hidden" />
             <PageHeader />
           </div>
           <div className="mx-auto w-full max-w-5xl px-4 pb-12 pt-5 sm:px-8 lg:px-10 lg:pt-8">

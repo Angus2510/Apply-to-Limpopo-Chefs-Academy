@@ -137,6 +137,7 @@ export const studyDetailsSchema = z
     intake: z.enum(["January", "July"]),
     needAccommodation: z.boolean().optional(),
     accommodationOption: z.string().optional(),
+    accommodation: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (
