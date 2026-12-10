@@ -25,6 +25,33 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "status") {
+      if (application.payment_status !== "paid" && application.yoco_checkout_id && process.env.YOCO_SECRET_KEY) {
+        // Ask Yoco directly so payments are recorded even without webhook delivery.
+        try {
+          const checkoutResponse = await fetch(
+            `https://payments.yoco.com/api/checkouts/${encodeURIComponent(application.yoco_checkout_id)}`,
+            { headers: { Authorization: `Bearer ${process.env.YOCO_SECRET_KEY}` }, cache: "no-store" },
+          );
+          const checkout = checkoutResponse.ok
+            ? z.object({
+                status: z.string(),
+                paymentId: z.string().min(1).nullish(),
+                amount: z.number(),
+                currency: z.string(),
+              }).parse(await checkoutResponse.json())
+            : null;
+          if (checkout?.status === "completed" && checkout.paymentId &&
+              checkout.amount === APPLICATION_FEE_CENTS && checkout.currency === "ZAR") {
+            await updateApplication(
+              { id: `eq.${applicationId}`, payment_status: "neq.paid" },
+              { payment_status: "paid", yoco_payment_id: checkout.paymentId, paid_at: new Date().toISOString() },
+            );
+            application.payment_status = "paid";
+          }
+        } catch (error) {
+          console.error("Yoco payment verification failed:", error);
+        }
+      }
       return NextResponse.json({
         paymentStatus: application.payment_status,
         emailStatus: application.email_status,
@@ -51,8 +78,9 @@ export async function POST(request: NextRequest) {
 
     const secret = process.env.YOCO_SECRET_KEY;
     const baseUrl = process.env.APP_URL;
-    if (!secret || !baseUrl || !process.env.YOCO_WEBHOOK_SECRET) {
-      throw new Error("Yoco is not configured");
+    const missing = ["YOCO_SECRET_KEY", "APP_URL"].filter((name) => !process.env[name]);
+    if (missing.length || !secret || !baseUrl) {
+      throw new Error(`Yoco is not configured. Missing: ${missing.join(", ")}`);
     }
     const appUrl = new URL(baseUrl);
     if (appUrl.protocol !== "https:" && appUrl.hostname !== "localhost") {

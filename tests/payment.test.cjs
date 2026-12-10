@@ -96,6 +96,30 @@ test("checkout charges R350 server-side and saves its ID before redirecting", as
   }
 });
 
+test("status confirms a completed checkout directly with Yoco without a webhook", async () => {
+  const updates = [];
+  const route = loadRoute(String.raw`src\app\api\payment\route.ts`, {
+    findApplication: async () => ({ payment_status: "pending", email_status: "sent", yoco_checkout_id: "ch_123" }),
+    updateApplication: async (filter, values) => { updates.push(values); return [values]; },
+  });
+  const oldFetch = global.fetch;
+  const oldKey = process.env.YOCO_SECRET_KEY;
+  process.env.YOCO_SECRET_KEY = "sk_test_example";
+  global.fetch = async () => Response.json({ status: "completed", paymentId: "p_1", amount: 35000, currency: "ZAR" });
+  try {
+    const response = await route.POST(new Request("https://example.com/api/payment", {
+      method: "POST",
+      body: JSON.stringify({ applicationId, accessToken, action: "status" }),
+    }));
+    assert.equal((await response.json()).paymentStatus, "paid");
+    assert.equal(updates[0].yoco_payment_id, "p_1");
+  } finally {
+    global.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.YOCO_SECRET_KEY;
+    else process.env.YOCO_SECRET_KEY = oldKey;
+  }
+});
+
 test("pay later does not overwrite payment status", async () => {
   let update;
   const route = loadRoute(String.raw`src\app\api\payment\route.ts`, {

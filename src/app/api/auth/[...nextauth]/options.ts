@@ -28,8 +28,11 @@ export const options: NextAuthOptions = {
       async authorize(credentials) {
         const user = { id: '1', name: 'John Smith', email: credentials?.email };
 
-        if (process.env.LOGIN_EMAIL && process.env.LOGIN_PASSWORD &&
-            credentials?.email === process.env.LOGIN_EMAIL && credentials?.password === process.env.LOGIN_PASSWORD) {
+        const email = credentials?.email?.trim().toLowerCase();
+        const expectedEmail = process.env.LOGIN_EMAIL?.trim().toLowerCase();
+
+        if (expectedEmail && process.env.LOGIN_PASSWORD &&
+            email === expectedEmail && credentials?.password === process.env.LOGIN_PASSWORD) {
           return user;
         } else {
           return null;
