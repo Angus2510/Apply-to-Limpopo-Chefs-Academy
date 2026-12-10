@@ -85,7 +85,7 @@ test("checkout charges R350 server-side and saves its ID before redirecting", as
     }));
     assert.equal(response.status, 200);
     assert.equal(JSON.parse(checkoutRequest.body).amount, 35000);
-    assert.equal(checkoutRequest.headers["Idempotency-Key"], applicationId);
+    assert.match(checkoutRequest.headers["Idempotency-Key"], /^[0-9a-f]{64}$/);
     assert.equal(updates[0].values.payment_choice, "now");
     assert.equal(updates[1].values.yoco_checkout_id, "ch_123");
     assert.equal(updates[1].values.payment_status, "pending");

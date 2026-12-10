@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -87,21 +88,24 @@ export async function POST(request: NextRequest) {
       throw new Error("APP_URL must use HTTPS");
     }
     const paymentUrl = new URL("/apply/payment", appUrl);
+    const checkoutBody = JSON.stringify({
+      amount: APPLICATION_FEE_CENTS,
+      currency: "ZAR",
+      successUrl: `${paymentUrl}?result=returned`,
+      cancelUrl: `${paymentUrl}?result=cancelled`,
+      failureUrl: `${paymentUrl}?result=failed`,
+      metadata: { applicationId },
+    });
+    // Yoco rejects a reused key whose payload changed, so the key covers the whole request.
+    const idempotencyKey = createHash("sha256").update(`${applicationId}:${checkoutBody}`).digest("hex");
     const checkoutResponse = await fetch("https://payments.yoco.com/api/checkouts", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${secret}`,
         "Content-Type": "application/json",
-        "Idempotency-Key": applicationId,
+        "Idempotency-Key": idempotencyKey,
       },
-      body: JSON.stringify({
-        amount: APPLICATION_FEE_CENTS,
-        currency: "ZAR",
-        successUrl: `${paymentUrl}?result=returned`,
-        cancelUrl: `${paymentUrl}?result=cancelled`,
-        failureUrl: `${paymentUrl}?result=failed`,
-        metadata: { applicationId },
-      }),
+      body: checkoutBody,
     });
     if (!checkoutResponse.ok) {
       console.error("Yoco checkout failed:", checkoutResponse.status, await checkoutResponse.text());
