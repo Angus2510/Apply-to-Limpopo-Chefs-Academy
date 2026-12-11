@@ -18,7 +18,13 @@ function valueText(value: unknown) {
   return String(value);
 }
 
-export default async function ApplicationDetails({ params }: { params: { id: string } }) {
+export default async function ApplicationDetails({
+  params,
+  searchParams = {},
+}: {
+  params: { id: string };
+  searchParams?: { page?: string; campus?: string };
+}) {
   const access = await checkAdminAccess();
   if (access.status === "login") redirect("/applications/login");
   if (access.status === "error") {
@@ -34,6 +40,15 @@ export default async function ApplicationDetails({ params }: { params: { id: str
   const application = await findAdminApplication(params.id);
   if (!application) notFound();
 
+  const campus = searchParams.campus === "Mokopane" || searchParams.campus === "Polokwane"
+    ? searchParams.campus
+    : undefined;
+  const requestedPage = Number(searchParams.page);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1000000
+    ? requestedPage
+    : 1;
+  const dashboardHref = { pathname: "/applications/dashboard", query: { page, ...(campus ? { campus } : {}) } };
+
   const metadata = {
     "Application ID": application.id,
     "Submitted (South Africa time)": new Date(application.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" }),
@@ -48,7 +63,7 @@ export default async function ApplicationDetails({ params }: { params: { id: str
   return (
     <main className="mx-auto max-w-4xl space-y-6 p-6">
       <div className="flex items-center justify-between">
-        <Link href="/applications/dashboard" className="text-blue-700 underline">Back to applications</Link>
+        <Link href={dashboardHref} className="text-blue-700 underline">Back to applications</Link>
         <SendAcceptanceLetterButton
           applicationId={application.id}
           studentEmail={application.application_data.emailAddress}

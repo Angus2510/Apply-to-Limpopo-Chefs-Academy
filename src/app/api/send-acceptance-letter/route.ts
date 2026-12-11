@@ -8,6 +8,12 @@ import {
   generateAcceptanceLetter,
 } from "@/lib/acceptance-letters";
 
+const copyRecipients = [
+  "Admin@limpopochefs.co.za",
+  "polokwane@limpopochefs.co.za",
+  "reception@limpopochefs.co.za",
+];
+
 export async function POST(request: NextRequest) {
   const access = await checkAdminAccess();
   if (access.status === "login") {
@@ -94,7 +100,7 @@ export async function POST(request: NextRequest) {
     const result: { accepted: string[] } = await transporter.sendMail({
       from: user,
       to: applicant.data.emailAddress,
-      cc: "Admin@limpopochefs.co.za",
+      cc: copyRecipients,
       subject: `Acceptance Letter - ${applicant.data.choiceOfCourse}`,
       text: `Dear ${applicant.data.studentName},\n\nPlease find attached your acceptance letter for ${applicant.data.choiceOfCourse}.\n\nIf you have any questions, please contact the Admissions Department.\n\nBest regards,\nLimpopo Chefs Academy`,
       attachments: [{
@@ -105,12 +111,13 @@ export async function POST(request: NextRequest) {
     });
     if (!result.accepted.some((address) => address.toLowerCase() === applicant.data.emailAddress.toLowerCase())) {
       console.error("Acceptance letter recipient was not accepted by the email server.");
-      return NextResponse.json({ error: "The email server did not accept the applicant's address. The admin copy may have been sent." }, { status: 502 });
+      return NextResponse.json({ error: "The email server did not accept the applicant's address. Copies may have been sent." }, { status: 502 });
     }
 
-    const adminAccepted = result.accepted.some((address) => address.toLowerCase() === "admin@limpopochefs.co.za");
+    const acceptedAddresses = new Set(result.accepted.map((address) => address.toLowerCase()));
+    const rejectedCopies = copyRecipients.filter((address) => !acceptedAddresses.has(address.toLowerCase()));
     return NextResponse.json({
-      message: `Email server accepted the letter for ${applicant.data.emailAddress}.${adminAccepted ? "" : " The admin copy was not accepted."}`,
+      message: `Email server accepted the letter for ${applicant.data.emailAddress}.${rejectedCopies.length ? ` Copies not accepted: ${rejectedCopies.join(", ")}.` : ""}`,
     });
   } catch (error) {
     console.error("Error sending acceptance letter:", error);

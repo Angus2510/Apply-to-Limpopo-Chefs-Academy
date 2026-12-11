@@ -102,14 +102,16 @@ export async function updateApplication(
 
 const adminColumns = "id,created_at,application_data,email_status,payment_choice,payment_status,yoco_checkout_id,yoco_payment_id,paid_at";
 export const ADMIN_PAGE_SIZE = 25;
+export type Campus = NonNullable<NewApplyInitialValuesType["campusChoice"]>;
 
-export async function listAdminApplications(page: number) {
+export async function listAdminApplications(page: number, campus?: Campus) {
   const query = new URLSearchParams({
     select: adminColumns,
     order: "created_at.desc,id.desc",
     limit: String(ADMIN_PAGE_SIZE + 1),
     offset: String((page - 1) * ADMIN_PAGE_SIZE),
   });
+  if (campus) query.set("application_data->>campusChoice", `eq.${campus}`);
   return databaseRequest<AdminApplication[]>(`applications?${query}`);
 }
 
@@ -119,9 +121,25 @@ export async function findAdminApplication(id: string) {
   return rows[0] ?? null;
 }
 
-export async function getReferralCounts() {
-  return databaseRequest<ReferralCount[]>("rpc/application_referral_counts", {
-    method: "POST",
-    body: "{}",
+export async function getReferralCounts(campus?: Campus) {
+  const query = new URLSearchParams({
+    select: "id,referral_source:application_data->>referralSource",
+    order: "id.asc",
+    limit: "1000",
   });
+  if (campus) query.set("application_data->>campusChoice", `eq.${campus}`);
+
+  const counts = new Map<string, number>();
+  while (true) {
+    const rows = await databaseRequest<{ id: string; referral_source: string | null }[]>(`applications?${query}`);
+    if (rows.length === 0) break;
+    for (const row of rows) {
+      const source = row.referral_source?.trim() || "Not provided";
+      counts.set(source, (counts.get(source) || 0) + 1);
+    }
+    query.set("id", `gt.${rows[rows.length - 1].id}`);
+  }
+
+  return Array.from(counts, ([source, application_count]) => ({ source, application_count }))
+    .sort((a, b) => b.application_count - a.application_count || a.source.localeCompare(b.source));
 }

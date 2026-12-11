@@ -57,9 +57,7 @@ progress is stored only in the applicant's browser until final submission;
 abandoned drafts are not saved to Supabase. Uploaded files are not part of
 the current application form.
 
-Run
-[`supabase/migrations/20261209000000_application_referral_counts.sql`](supabase/migrations/20261209000000_application_referral_counts.sql)
-after the applications migration. Visit `/applications/login` to access the
+Visit `/applications/login` to access the
 dashboard and individual submitted applications. Configure `LOGIN_EMAIL`,
 `LOGIN_PASSWORD`, `NEXTAUTH_SECRET`, and `NEXTAUTH_URL` as server-side
 environment variables; `NEXTAUTH_URL` must be the deployed site's HTTPS URL.
@@ -72,6 +70,11 @@ The dashboard counts submitted applications by their recorded referral source;
 it does not track visitors or incomplete applications. Older submissions without
 a source appear as "Not provided". Data that was not captured in an earlier
 submission cannot be recovered by this dashboard.
+The campus filter applies to both the applications list and referral counts,
+across all pages. "All campuses" includes older submissions without a campus;
+those applications are not included when a specific campus is selected.
+Referral counts read the saved applications directly; campus filtering does not
+require an additional database function.
 
 Run the focused dashboard and submission tests with
 `node --test tests/admin.test.cjs tests/payment.test.cjs`.

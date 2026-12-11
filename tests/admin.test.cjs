@@ -96,15 +96,65 @@ test("admin database queries paginate and never select the access token", async 
   process.env.SUPABASE_SECRET_KEY = "sb_secret_test";
   global.fetch = async (url, options) => { requests.push({ url, options }); return Response.json([]); };
   try {
-    await database.listAdminApplications(2);
+    await database.listAdminApplications(2, "Polokwane");
     await database.findAdminApplication("346b1493-1a34-4861-bb34-8d77800fe40b");
+    await database.getReferralCounts("Polokwane");
+    await database.listAdminApplications(1);
     await database.getReferralCounts();
     const list = new URL(requests[0].url);
     assert.equal(list.searchParams.get("limit"), "26");
     assert.equal(list.searchParams.get("offset"), "25");
+    assert.equal(list.searchParams.get("application_data->>campusChoice"), "eq.Polokwane");
     assert.ok(!list.searchParams.get("select").includes("access_token_hash"));
     assert.ok(!new URL(requests[1].url).searchParams.get("select").includes("access_token_hash"));
-    assert.ok(requests[2].url.endsWith("/rpc/application_referral_counts"));
+    const filteredCounts = new URL(requests[2].url);
+    assert.equal(filteredCounts.pathname, "/rest/v1/applications");
+    assert.equal(filteredCounts.searchParams.get("select"), "id,referral_source:application_data->>referralSource");
+    assert.equal(filteredCounts.searchParams.get("application_data->>campusChoice"), "eq.Polokwane");
+    assert.equal(new URL(requests[3].url).searchParams.has("application_data->>campusChoice"), false);
+    assert.equal(new URL(requests[4].url).searchParams.has("application_data->>campusChoice"), false);
+  } finally {
+    global.fetch = oldFetch;
+    if (oldUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = oldUrl;
+    if (oldKey === undefined) delete process.env.SUPABASE_SECRET_KEY; else process.env.SUPABASE_SECRET_KEY = oldKey;
+  }
+});
+
+test("referral counts include every batch and respect the saved campus", async () => {
+  const database = load(String.raw`src\lib\applications.ts`);
+  const oldFetch = global.fetch;
+  const oldUrl = process.env.SUPABASE_URL;
+  const oldKey = process.env.SUPABASE_SECRET_KEY;
+  const rows = [
+    { id: "00000000-0000-0000-0000-000000000001", campus: "Mokopane", referral_source: " Google " },
+    { id: "00000000-0000-0000-0000-000000000002", campus: "Polokwane", referral_source: "Friend" },
+    { id: "00000000-0000-0000-0000-000000000003", campus: "Mokopane", referral_source: null },
+    { id: "00000000-0000-0000-0000-000000000004", campus: "Mokopane", referral_source: "Google" },
+    { id: "00000000-0000-0000-0000-000000000005", campus: null, referral_source: " " },
+  ];
+  const requests = [];
+  process.env.SUPABASE_URL = "https://example.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_test";
+  global.fetch = async (url) => {
+    const query = new URL(url).searchParams;
+    requests.push(query);
+    const campus = query.get("application_data->>campusChoice")?.slice(3);
+    const after = query.get("id")?.slice(3);
+    return Response.json(rows.filter((row) =>
+      (!campus || row.campus === campus) && (!after || row.id > after),
+    ).slice(0, 2).map(({ id, referral_source }) => ({ id, referral_source })));
+  };
+  try {
+    assert.deepEqual(await database.getReferralCounts("Mokopane"), [
+      { source: "Google", application_count: 2 },
+      { source: "Not provided", application_count: 1 },
+    ]);
+    assert.equal(requests[1].get("id"), "gt.00000000-0000-0000-0000-000000000003");
+    assert.deepEqual(await database.getReferralCounts(), [
+      { source: "Google", application_count: 2 },
+      { source: "Not provided", application_count: 2 },
+      { source: "Friend", application_count: 1 },
+    ]);
   } finally {
     global.fetch = oldFetch;
     if (oldUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = oldUrl;
@@ -134,29 +184,43 @@ test("authenticated dashboard shows referral totals and paginated applications",
   const application = {
     id: "346b1493-1a34-4861-bb34-8d77800fe40b",
     created_at: "2026-12-01T10:00:00Z",
-    application_data: { studentName: "Example", studentSurname: "Applicant", referralSource: "Google" },
+    application_data: { studentName: "Example", studentSurname: "Applicant", referralSource: "Google", campusChoice: "Polokwane" },
     payment_status: "paid", email_status: "sent",
   };
-  let page;
+  let page, listCampus, countCampus;
   const dashboard = load(String.raw`src\app\applications\dashboard\page.tsx`, {
     "@/lib/adminAccess": { checkAdminAccess: async () => ({ status: "ok" }) },
     "@/lib/applications": {
       ADMIN_PAGE_SIZE: 25,
-      listAdminApplications: async (value) => { page = value; return Array(26).fill(application); },
-      getReferralCounts: async () => [
-        { source: "Google", application_count: 7 },
-        { source: "Not provided", application_count: 2 },
-      ],
+      listAdminApplications: async (value, campus) => { page = value; listCampus = campus; return Array(26).fill(application); },
+      getReferralCounts: async (campus) => {
+        countCampus = campus;
+        return [
+          { source: "Google", application_count: 7 },
+          { source: "Not provided", application_count: 2 },
+        ];
+      },
     },
   }).default;
-  const html = renderToStaticMarkup(await dashboard({ searchParams: { page: "2" } }));
+  const html = renderToStaticMarkup(await dashboard({ searchParams: { page: "2", campus: "Polokwane" } }));
   assert.equal(page, 2);
+  assert.equal(listCampus, "Polokwane");
+  assert.equal(countCampus, "Polokwane");
   assert.match(html, /Submitted applications: 9/);
   assert.match(html, /Google/);
   assert.match(html, /Not provided/);
   assert.match(html, /Example Applicant/);
   assert.match(html, /href="\/apply"[^>]*>Back to application site/);
-  assert.match(html, /dashboard\?page=3/);
+  assert.match(html, /Polokwane campus: counts/);
+  assert.match(html, /dashboard\?page=3&amp;campus=Polokwane/);
+  assert.match(html, /dashboard\?page=1&amp;campus=Polokwane/);
+  assert.match(html, /dashboard\/346b1493-1a34-4861-bb34-8d77800fe40b\?page=2&amp;campus=Polokwane/);
+  const allHtml = renderToStaticMarkup(await dashboard({ searchParams: {} }));
+  assert.equal(listCampus, undefined);
+  assert.equal(countCampus, undefined);
+  assert.match(allHtml, /All campuses: counts/);
+  const invalidHtml = renderToStaticMarkup(await dashboard({ searchParams: { campus: "Other" } }));
+  assert.match(invalidHtml, /Invalid campus filter/);
 });
 
 test("application details display form values and reject invalid IDs", async () => {
@@ -178,7 +242,11 @@ test("application details display form values and reject invalid IDs", async () 
   }).default;
   await assert.rejects(details({ params: { id: "invalid" } }), /not found/);
   assert.equal(reads, 0);
-  const html = renderToStaticMarkup(await details({ params: { id: "346b1493-1a34-4861-bb34-8d77800fe40b" } }));
+  const html = renderToStaticMarkup(await details({
+    params: { id: "346b1493-1a34-4861-bb34-8d77800fe40b" },
+    searchParams: { page: "2", campus: "Mokopane" },
+  }));
+  assert.match(html, /dashboard\?page=2&amp;campus=Mokopane/);
   assert.match(html, /Referral Source Details/);
   assert.match(html, /Friend/);
   assert.match(html, /Has Criminal Record/);

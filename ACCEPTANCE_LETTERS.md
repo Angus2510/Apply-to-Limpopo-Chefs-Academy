@@ -3,9 +3,10 @@
 From the applications dashboard or an applicant's details page, choose **Send
 Letter**, enter the confirmed four-digit intake year and student number, and
 confirm the recipient.
-The applicant receives a PDF and the admin address receives a copy. A successful
-response means the mail server accepted the applicant's address, not that the
-message was delivered.
+The applicant receives a PDF, with copies to the admin, Polokwane and reception
+addresses. A successful response means the mail server accepted the applicant's
+address, not that the message was delivered. Any copies not accepted by the
+server are reported.
 
 The letter uses the applicant's saved name, ID, course, course duration, campus
 and intake month, plus the year and student number entered by the admin. The

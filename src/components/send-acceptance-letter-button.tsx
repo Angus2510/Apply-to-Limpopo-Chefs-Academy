@@ -129,7 +129,7 @@ export function SendAcceptanceLetterButton({
               Campus: {campus || "Not provided"}; intake month: {intakeMonth || "Not provided"}
             </span>
             <span className="block text-sm text-gray-600">
-              The letter will be sent as a PDF attachment and also copied to the admin email.
+              The PDF will also be copied to Admin@limpopochefs.co.za, polokwane@limpopochefs.co.za and reception@limpopochefs.co.za.
             </span>
           </AlertDialogDescription>
           <label className="grid gap-1 text-sm font-medium">

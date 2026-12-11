@@ -118,7 +118,7 @@ test("generates a real PDF with the selected course", async () => {
 test("sending requires a valid year and applicant, and reports rejected student recipients", async () => {
   const letters = load(String.raw`src\lib\acceptance-letters.ts`, { "@/schemas": schemas });
   let application = { application_data: applicant };
-  let accepted = ["student@example.com"];
+  let accepted = ["student@example.com", "admin@limpopochefs.co.za", "polokwane@limpopochefs.co.za", "reception@limpopochefs.co.za"];
   let sent = 0;
   let mail;
   let generatedNumber;
@@ -154,15 +154,21 @@ test("sending requires a valid year and applicant, and reports rejected student 
     const response = await send({ applicationId: id, intakeYear: 2027, studentNumber: " 0007-AB " });
     assert.equal(response.status, 200);
     assert.equal(generatedNumber, "0007-AB");
-    assert.match((await response.json()).message, /admin copy was not accepted/);
+    assert.doesNotMatch((await response.json()).message, /Copies not accepted/);
     assert.equal(sent, 1);
     assert.equal(mail.to, applicant.emailAddress);
+    assert.deepEqual(mail.cc, ["Admin@limpopochefs.co.za", "polokwane@limpopochefs.co.za", "reception@limpopochefs.co.za"]);
     assert.equal(mail.attachments[0].content.subarray(0, 5).toString(), "%PDF-");
+    accepted = ["student@example.com", "admin@limpopochefs.co.za", "reception@limpopochefs.co.za"];
+    const partiallyAccepted = await send({ applicationId: id, intakeYear: 2027, studentNumber: "0007-AB" });
+    assert.equal(partiallyAccepted.status, 200);
+    assert.match((await partiallyAccepted.json()).message, /Copies not accepted: polokwane@limpopochefs\.co\.za/);
+    assert.equal(sent, 2);
     application = { application_data: { ...applicant, campusChoice: undefined, intake: "February" } };
     const invalidApplicant = await send({ applicationId: id, intakeYear: 2027, studentNumber: "0007-AB" });
     assert.equal(invalidApplicant.status, 400);
     assert.equal((await invalidApplicant.json()).error, "Cannot send: missing or invalid campus, intake month. Check the application details.");
-    assert.equal(sent, 1);
+    assert.equal(sent, 2);
     application = { application_data: applicant };
     accepted = ["admin@example.com"];
     assert.equal((await send({ applicationId: id, intakeYear: 2027, studentNumber: "0007-AB" })).status, 502);

@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { AdminApplication } from "@/lib/applications";
+import type { AdminApplication, Campus } from "@/lib/applications";
 import { SendAcceptanceLetterButton } from "@/components/send-acceptance-letter-button";
 
 interface AdminApplicationsTableProps {
   applications: AdminApplication[];
+  campus?: Campus;
+  page: number;
 }
 
-export function AdminApplicationsTable({ applications }: AdminApplicationsTableProps) {
+export function AdminApplicationsTable({ applications, campus, page }: AdminApplicationsTableProps) {
   return (
     <div className="mt-3 overflow-x-auto rounded border bg-white">
       <table className="w-full text-left text-sm">
@@ -16,6 +18,7 @@ export function AdminApplicationsTable({ applications }: AdminApplicationsTableP
           <tr className="border-b">
             <th className="p-3">Applicant</th>
             <th className="p-3">Submitted</th>
+            <th className="p-3">Campus</th>
             <th className="p-3">Referral source</th>
             <th className="p-3">Payment</th>
             <th className="p-3">Email</th>
@@ -28,7 +31,7 @@ export function AdminApplicationsTable({ applications }: AdminApplicationsTableP
               <td className="p-3">
                 <Link
                   className="text-blue-700 underline"
-                  href={`/applications/dashboard/${application.id}`}
+                  href={{ pathname: `/applications/dashboard/${application.id}`, query: { page, ...(campus ? { campus } : {}) } }}
                 >
                   {[application.application_data.studentName, application.application_data.studentSurname]
                     .filter(Boolean)
@@ -40,6 +43,7 @@ export function AdminApplicationsTable({ applications }: AdminApplicationsTableP
                   timeZone: "Africa/Johannesburg",
                 })}
               </td>
+              <td className="p-3">{application.application_data.campusChoice || "Not provided"}</td>
               <td className="p-3">{application.application_data.referralSource || "Not provided"}</td>
               <td className="p-3">{application.payment_status}</td>
               <td className="p-3">{application.email_status}</td>
