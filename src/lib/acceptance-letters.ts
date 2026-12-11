@@ -42,29 +42,47 @@ export function generateAcceptanceLetter(
     50,
     { fit: [logoWidth, logoHeight], align: "center" },
   );
+  const headerWidth = (doc.page.width - 100 - logoWidth) / 2 - 8;
+  const rightHeaderX = doc.page.width - 50 - headerWidth;
+  doc.font("Helvetica").fontSize(7.5).fillColor("#666666");
+  doc.text("info@limpopochefs.co.za", 50, 56, { width: headerWidth });
+  doc.text("WhatsApp: 066 008 6821", 50, 74, { width: headerWidth });
+  doc.text("www.limpopochefs.co.za", 50, 92, { width: headerWidth });
+  doc.fillColor("#a44db4").font("Helvetica-Bold");
+  doc.text("Mokopane Campus (Head Office)", rightHeaderX, 50, { width: headerWidth });
+  doc.fillColor("#666666").font("Helvetica");
+  doc.text("82 Rabe Street, Mokopane, 0600", rightHeaderX, 62, { width: headerWidth });
+  doc.text("Tel: 015 491 1226", rightHeaderX, 73, { width: headerWidth });
+  doc.fillColor("#a44db4").font("Helvetica-Bold");
+  doc.text("Polokwane Campus", rightHeaderX, 91, { width: headerWidth });
+  doc.fillColor("#666666").font("Helvetica");
+  doc.text("22 Hans van Rensburg Street, Polokwane, 0699", rightHeaderX, 103, { width: headerWidth });
+  doc.text("Tel: 015 292 0102", rightHeaderX, 124, { width: headerWidth });
+  doc.fillColor("#000000");
+  doc.x = 50;
   doc.y = 50 + logoHeight + 10;
 
-  doc.fontSize(10).text(new Date().toLocaleDateString("en-ZA", {
+  doc.fontSize(11).text(new Date().toLocaleDateString("en-ZA", {
     timeZone: "Africa/Johannesburg",
   }), { align: "right" });
-  doc.moveDown();
-  doc.fontSize(11).font("Helvetica-Bold").text(`RE: LETTER OF ACCEPTANCE - ${programme}`, { underline: true });
-  doc.moveDown();
-  doc.fontSize(10).font("Helvetica");
+  doc.moveDown(1.5);
+  doc.fontSize(12).font("Helvetica-Bold").text(`RE: LETTER OF ACCEPTANCE - ${programme}`, { underline: true });
+  doc.moveDown(1.5);
+  doc.fontSize(11).font("Helvetica");
   doc.text(`Name & Surname: ${applicant.studentName} ${applicant.studentSurname}`);
   doc.text(`ID Number: ${applicant.studentIdNumber}`);
-  doc.moveDown();
+  doc.moveDown(1.5);
   doc.text(
     `Congratulations! We are delighted to inform you that your application has been successful, and you have been accepted into ${programme} at Limpopo Chefs Academy for the ${intake} intake.`,
   );
-  doc.moveDown();
+  doc.moveDown(1.5);
   doc.font("Helvetica-Bold").text("Your acceptance details are as follows:");
   doc.moveDown(0.5);
   const left = 50;
   const tableWidth = doc.page.width - 100;
   const labelWidth = tableWidth / 3;
   const valueWidth = tableWidth - labelWidth;
-  const padding = 7;
+  const padding = 11;
   const rows = [
     ["Programme", programme],
     ["Campus", applicant.campusChoice],
@@ -86,13 +104,13 @@ export function generateAcceptanceLetter(
     doc.y = top + rowHeight;
   }
   doc.x = left;
-  doc.moveDown();
+  doc.moveDown(1.5);
   doc.text(
     "We look forward to welcoming you and wish you every success in your culinary journey. Should you have any questions, please contact the Admissions Department.",
   );
-  doc.moveDown(2);
+  doc.moveDown(3.5);
   doc.text("Yours sincerely,");
-  doc.moveDown(2);
+  doc.moveDown(3.5);
   doc.text("Thandi Wendy Lekalakala");
   doc.text("Student Support Officer");
 

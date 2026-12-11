@@ -67,7 +67,18 @@ test("letters use the selected course, campus, intake and explicit year without 
     assert.ok(text.includes(duration));
     assert.ok(text.includes("Polokwane"));
     assert.ok(text.includes("January 2027"));
-    assert.doesNotMatch(text, /NQF|Mokopane|enclosed|deadline|reception@gmail/);
+    assert.doesNotMatch(text, /NQF|enclosed|deadline|reception@gmail/);
+    const email = lines.find((line) => line.value === "info@limpopochefs.co.za");
+    const mokopane = lines.find((line) => line.value === "Mokopane Campus (Head Office)");
+    const polokwane = lines.find((line) => line.value === "22 Hans van Rensburg Street, Polokwane, 0699");
+    assert.ok(email.x < images[0][1]);
+    assert.ok(mokopane.x >= images[0][1] + images[0][3].fit[0]);
+    assert.ok(polokwane.x === mokopane.x);
+    assert.ok(text.includes("WhatsApp: 066 008 6821"));
+    assert.ok(text.includes("www.limpopochefs.co.za"));
+    assert.ok(text.includes("82 Rabe Street, Mokopane, 0600"));
+    assert.ok(text.includes("Tel: 015 491 1226"));
+    assert.ok(text.includes("Tel: 015 292 0102"));
     assert.equal(cells.length, 10);
     const programmeLabel = lines.find((line) => line.value === "Programme");
     const programmeValue = lines.find((line) => line.value === programme);
@@ -79,6 +90,7 @@ test("letters use the selected course, campus, intake and explicit year without 
 test("generates a real PDF with the selected course", async () => {
   const letters = load(String.raw`src\lib\acceptance-letters.ts`, { "@/schemas": schemas });
   const doc = letters.generateAcceptanceLetter(letters.acceptanceApplicantSchema.parse(applicant), 2027);
+  assert.ok(doc.y > 680 && doc.y < doc.page.height - 50);
   const chunks = [];
   doc.on("data", (chunk) => chunks.push(chunk));
   const done = new Promise((resolve, reject) => {
