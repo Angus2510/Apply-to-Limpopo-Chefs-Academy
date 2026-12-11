@@ -34,40 +34,22 @@ export function generateAcceptanceLetter(
     margins: { top: 50, bottom: 50, left: 50, right: 50 },
   });
 
-  const logoWidth = 180;
-  const logoHeight = 90;
+  const headerHeight = doc.page.width * 380 / 1584;
   doc.image(
-    path.join(process.cwd(), "public", "img", "logo.png"),
-    (doc.page.width - logoWidth) / 2,
-    50,
-    { fit: [logoWidth, logoHeight], align: "center" },
+    path.join(process.cwd(), "public", "img", "letterhead-header.png"),
+    0,
+    0,
+    { fit: [doc.page.width, headerHeight] },
   );
-  const headerWidth = (doc.page.width - 100 - logoWidth) / 2 - 8;
-  const rightHeaderX = doc.page.width - 50 - headerWidth;
-  doc.font("Helvetica").fontSize(7.5).fillColor("#666666");
-  doc.text("info@limpopochefs.co.za", 50, 56, { width: headerWidth });
-  doc.text("WhatsApp: 066 008 6821", 50, 74, { width: headerWidth });
-  doc.text("www.limpopochefs.co.za", 50, 92, { width: headerWidth });
-  doc.fillColor("#a44db4").font("Helvetica-Bold");
-  doc.text("Mokopane Campus (Head Office)", rightHeaderX, 50, { width: headerWidth });
-  doc.fillColor("#666666").font("Helvetica");
-  doc.text("82 Rabe Street, Mokopane, 0600", rightHeaderX, 62, { width: headerWidth });
-  doc.text("Tel: 015 491 1226", rightHeaderX, 73, { width: headerWidth });
-  doc.fillColor("#a44db4").font("Helvetica-Bold");
-  doc.text("Polokwane Campus", rightHeaderX, 91, { width: headerWidth });
-  doc.fillColor("#666666").font("Helvetica");
-  doc.text("22 Hans van Rensburg Street, Polokwane, 0699", rightHeaderX, 103, { width: headerWidth });
-  doc.text("Tel: 015 292 0102", rightHeaderX, 124, { width: headerWidth });
-  doc.fillColor("#000000");
   doc.x = 50;
-  doc.y = 50 + logoHeight + 10;
+  doc.y = headerHeight + 10;
 
-  doc.fontSize(11).text(new Date().toLocaleDateString("en-ZA", {
+  doc.font("Helvetica").fontSize(11).text(new Date().toLocaleDateString("en-ZA", {
     timeZone: "Africa/Johannesburg",
   }), { align: "right" });
   doc.moveDown(2);
-  doc.fontSize(12).font("Helvetica-Bold").text("LETTER OF ACCEPTANCE");
-  doc.text(programme);
+  doc.fontSize(12).font("Helvetica-Bold").text("LETTER OF ACCEPTANCE", { align: "center" });
+  doc.text(programme, { align: "center" });
   doc.moveDown(2.5);
   doc.fontSize(11).font("Helvetica");
   doc.text(`Name & Surname: ${applicant.studentName} ${applicant.studentSurname}`);

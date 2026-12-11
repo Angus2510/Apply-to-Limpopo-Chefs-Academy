@@ -13,6 +13,9 @@ verified. The cruise course
 uses the 20-month duration shown on the application form. No other documents
 are attached.
 
+The PDF header uses the artwork in `public/img/letterhead-header.png`. Replace
+that image if the academy's contact details or branding change.
+
 Email uses the existing application email configuration: `SMTP_HOST`,
 `SMTP_PORT`, `EMAIL_USER` and `EMAIL_PASS`. These must be configured on the
 server running the application. This uses implicit TLS, as does the existing
