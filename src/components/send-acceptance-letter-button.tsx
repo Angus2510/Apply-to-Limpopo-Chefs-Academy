@@ -32,11 +32,16 @@ export function SendAcceptanceLetterButton({
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [intakeYear, setIntakeYear] = useState("");
+  const [studentNumber, setStudentNumber] = useState("");
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const handleSendLetter = async () => {
     if (!/^\d{4}$/.test(intakeYear) || Number(intakeYear) < 2000 || Number(intakeYear) > 2100) {
       setMessage({ type: "error", text: "Enter the four-digit intake year (2000-2100)." });
+      return;
+    }
+    if (!studentNumber.trim() || /[\x00-\x1f\x7f]/.test(studentNumber)) {
+      setMessage({ type: "error", text: "Enter a valid student number on one line." });
       return;
     }
     setIsLoading(true);
@@ -51,6 +56,7 @@ export function SendAcceptanceLetterButton({
         body: JSON.stringify({
           applicationId,
           intakeYear: Number(intakeYear),
+          studentNumber: studentNumber.trim(),
         }),
       });
 
@@ -105,6 +111,7 @@ export function SendAcceptanceLetterButton({
           if (open) {
             setMessage(null);
             setIntakeYear("");
+            setStudentNumber("");
           }
         }
       }}>
@@ -134,6 +141,17 @@ export function SendAcceptanceLetterButton({
               value={intakeYear}
               onChange={(event) => setIntakeYear(event.target.value)}
               placeholder="e.g. 2027"
+              className="rounded border px-3 py-2"
+              disabled={isLoading}
+            />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Student number
+            <input
+              type="text"
+              maxLength={80}
+              value={studentNumber}
+              onChange={(event) => setStudentNumber(event.target.value)}
               className="rounded border px-3 py-2"
               disabled={isLoading}
             />

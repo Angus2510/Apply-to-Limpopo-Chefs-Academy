@@ -6,6 +6,7 @@ import { newApplyInitialValuesSchema } from "@/schemas";
 export const acceptanceLetterSchema = z.object({
   applicationId: z.string().uuid(),
   intakeYear: z.number().int().min(2000).max(2100),
+  studentNumber: z.string().trim().min(1).max(80).refine((value) => !/[\x00-\x1f\x7f]/.test(value)),
 });
 
 export const acceptanceApplicantSchema = z.object({
@@ -23,6 +24,7 @@ export type AcceptanceApplicant = z.infer<typeof acceptanceApplicantSchema>;
 export function generateAcceptanceLetter(
   applicant: AcceptanceApplicant,
   intakeYear: number,
+  studentNumber: string,
 ): PDFDocument {
   const course = applicant.choiceOfCourse.match(/^(.+) - (\d+ (?:Months|Years))$/i);
   if (!course) throw new Error("Course duration is not available");
@@ -54,6 +56,7 @@ export function generateAcceptanceLetter(
   doc.fontSize(11).font("Helvetica");
   doc.text(`Name & Surname: ${applicant.studentName} ${applicant.studentSurname}`);
   doc.text(`ID Number: ${applicant.studentIdNumber}`);
+  doc.text(`Student Number: ${studentNumber}`);
   doc.moveDown(2);
   doc.text(
     `Congratulations! We are delighted to inform you that your application has been successful, and you have been accepted into ${programme} at Limpopo Chefs Academy for the ${intake} intake.`,
@@ -92,8 +95,9 @@ export function generateAcceptanceLetter(
   doc.moveDown(4);
   doc.text("Yours sincerely,");
   doc.moveDown(4);
-  doc.text("Thandi Wendy Lekalakala");
-  doc.text("Student Support Officer");
+  doc.text(applicant.campusChoice === "Mokopane" ? "Ms Thandi Lekalakala" : "Ms Reshoketswe Setumu");
+  doc.text("Admissions Department");
+  doc.text(`Limpopo Chefs Academy ${applicant.campusChoice} Campus`);
 
   return doc;
 }

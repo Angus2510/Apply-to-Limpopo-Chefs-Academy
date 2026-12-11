@@ -57,7 +57,7 @@ test("letters use the selected course, campus, intake and explicit year without 
     images.length = 0;
     cells.length = 0;
     const data = letters.acceptanceApplicantSchema.parse({ ...applicant, choiceOfCourse });
-    letters.generateAcceptanceLetter(data, 2027);
+    letters.generateAcceptanceLetter(data, 2027, "0007-AB");
     assert.equal(images.length, 1);
     assert.equal(images[0][0], path.join(process.cwd(), "public", "img", "letterhead-header.png"));
     assert.equal(images[0][1], 0);
@@ -70,6 +70,9 @@ test("letters use the selected course, campus, intake and explicit year without 
     assert.ok(text.includes(duration));
     assert.ok(text.includes("Polokwane"));
     assert.ok(text.includes("January 2027"));
+    assert.ok(text.includes("Student Number: 0007-AB"));
+    assert.ok(text.includes("Ms Reshoketswe Setumu\nAdmissions Department\nLimpopo Chefs Academy Polokwane Campus"));
+    assert.ok(!text.includes("Ms Thandi Lekalakala"));
     const headingIndex = lines.findIndex((line) => line.value === "LETTER OF ACCEPTANCE");
     assert.ok(headingIndex >= 0);
     assert.equal(lines[headingIndex + 1].value, programme);
@@ -86,11 +89,16 @@ test("letters use the selected course, campus, intake and explicit year without 
     assert.equal(campusLabel.y, campusValue.y);
     assert.ok(campusLabel.x < campusValue.x);
   }
+  lines.length = 0;
+  letters.generateAcceptanceLetter(letters.acceptanceApplicantSchema.parse({ ...applicant, campusChoice: "Mokopane" }), 2027, "0007-AB");
+  const mokopaneText = lines.map((line) => line.value).join("\n");
+  assert.ok(mokopaneText.includes("Ms Thandi Lekalakala\nAdmissions Department\nLimpopo Chefs Academy Mokopane Campus"));
+  assert.ok(!mokopaneText.includes("Ms Reshoketswe Setumu"));
 });
 
 test("generates a real PDF with the selected course", async () => {
   const letters = load(String.raw`src\lib\acceptance-letters.ts`, { "@/schemas": schemas });
-  const doc = letters.generateAcceptanceLetter(letters.acceptanceApplicantSchema.parse(applicant), 2027);
+  const doc = letters.generateAcceptanceLetter(letters.acceptanceApplicantSchema.parse(applicant), 2027, "0007-AB");
   assert.ok(doc.y > 680 && doc.y < doc.page.height - 50);
   const chunks = [];
   doc.on("data", (chunk) => chunks.push(chunk));
@@ -113,8 +121,15 @@ test("sending requires a valid year and applicant, and reports rejected student 
   let accepted = ["student@example.com"];
   let sent = 0;
   let mail;
+  let generatedNumber;
   const route = load(String.raw`src\app\api\send-acceptance-letter\route.ts`, {
-    "@/lib/acceptance-letters": letters,
+    "@/lib/acceptance-letters": {
+      ...letters,
+      generateAcceptanceLetter: (data, year, studentNumber) => {
+        generatedNumber = studentNumber;
+        return letters.generateAcceptanceLetter(data, year, studentNumber);
+      },
+    },
     "@/lib/adminAccess": { checkAdminAccess: async () => ({ status: "ok" }) },
     "@/lib/applications": { findAdminApplication: async () => application },
     nodemailer: { createTransport: () => ({ sendMail: async (value) => { sent++; mail = value; return { accepted }; } }) },
@@ -130,20 +145,27 @@ test("sending requires a valid year and applicant, and reports rejected student 
     const invalidYear = await send({ applicationId: id });
     assert.equal(invalidYear.status, 400);
     assert.match((await invalidYear.json()).error, /intake year/);
-    const response = await send({ applicationId: id, intakeYear: 2027 });
+    for (const studentNumber of [undefined, "  ", "123\n456"]) {
+      const invalid = await send({ applicationId: id, intakeYear: 2027, studentNumber });
+      assert.equal(invalid.status, 400);
+      assert.match((await invalid.json()).error, /student number/);
+    }
+    assert.equal(sent, 0);
+    const response = await send({ applicationId: id, intakeYear: 2027, studentNumber: " 0007-AB " });
     assert.equal(response.status, 200);
+    assert.equal(generatedNumber, "0007-AB");
     assert.match((await response.json()).message, /admin copy was not accepted/);
     assert.equal(sent, 1);
     assert.equal(mail.to, applicant.emailAddress);
     assert.equal(mail.attachments[0].content.subarray(0, 5).toString(), "%PDF-");
     application = { application_data: { ...applicant, campusChoice: undefined, intake: "February" } };
-    const invalidApplicant = await send({ applicationId: id, intakeYear: 2027 });
+    const invalidApplicant = await send({ applicationId: id, intakeYear: 2027, studentNumber: "0007-AB" });
     assert.equal(invalidApplicant.status, 400);
     assert.equal((await invalidApplicant.json()).error, "Cannot send: missing or invalid campus, intake month. Check the application details.");
     assert.equal(sent, 1);
     application = { application_data: applicant };
     accepted = ["admin@example.com"];
-    assert.equal((await send({ applicationId: id, intakeYear: 2027 })).status, 502);
+    assert.equal((await send({ applicationId: id, intakeYear: 2027, studentNumber: "0007-AB" })).status, 502);
   } finally {
     for (const name of names) {
       if (old[name] === undefined) delete process.env[name]; else process.env[name] = old[name];
