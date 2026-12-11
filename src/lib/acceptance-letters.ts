@@ -6,6 +6,7 @@ import { newApplyInitialValuesSchema } from "@/schemas";
 export const acceptanceLetterSchema = z.object({
   applicationId: z.string().uuid(),
   intakeYear: z.number().int().min(2000).max(2100),
+  commencementDate: z.string().date().optional(),
 });
 
 export const acceptanceApplicantSchema = z.object({
@@ -23,6 +24,7 @@ export type AcceptanceApplicant = z.infer<typeof acceptanceApplicantSchema>;
 export function generateAcceptanceLetter(
   applicant: AcceptanceApplicant,
   intakeYear: number,
+  commencementDate?: string,
 ): PDFDocument {
   const course = applicant.choiceOfCourse.match(/^(.+) - (\d+ (?:Months|Years))$/i);
   if (!course) throw new Error("Course duration is not available");
@@ -88,7 +90,7 @@ export function generateAcceptanceLetter(
     ["Campus", applicant.campusChoice],
     ["Duration", duration],
     ["Intake", intake],
-    ["Commencement date", "To be confirmed"],
+    ["Commencement date", commencementDate ? commencementDate.split("-").reverse().join("/") : "To be confirmed"],
   ];
   for (const [label, value] of rows) {
     const labelHeight = doc.font("Helvetica-Bold").heightOfString(label, { width: labelWidth - padding * 2 });

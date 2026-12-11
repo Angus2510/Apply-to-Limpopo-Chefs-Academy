@@ -67,6 +67,7 @@ test("letters use the selected course, campus, intake and explicit year without 
     assert.ok(text.includes(duration));
     assert.ok(text.includes("Polokwane"));
     assert.ok(text.includes("January 2027"));
+    assert.ok(text.includes("To be confirmed"));
     assert.doesNotMatch(text, /NQF|enclosed|deadline|reception@gmail/);
     const email = lines.find((line) => line.value === "info@limpopochefs.co.za");
     const mokopane = lines.find((line) => line.value === "Mokopane Campus (Head Office)");
@@ -85,6 +86,10 @@ test("letters use the selected course, campus, intake and explicit year without 
     assert.equal(programmeLabel.y, programmeValue.y);
     assert.ok(programmeLabel.x < programmeValue.x);
   }
+  lines.length = 0;
+  letters.generateAcceptanceLetter(letters.acceptanceApplicantSchema.parse(applicant), 2027, "2027-01-15");
+  assert.ok(lines.some((line) => line.value === "15/01/2027"));
+  assert.ok(!lines.some((line) => line.value === "To be confirmed"));
 });
 
 test("generates a real PDF with the selected course", async () => {
@@ -112,8 +117,15 @@ test("sending requires a valid year and applicant, and reports rejected student 
   let accepted = ["student@example.com"];
   let sent = 0;
   let mail;
+  let generatedDate;
   const route = load(String.raw`src\app\api\send-acceptance-letter\route.ts`, {
-    "@/lib/acceptance-letters": letters,
+    "@/lib/acceptance-letters": {
+      ...letters,
+      generateAcceptanceLetter: (data, year, date) => {
+        generatedDate = date;
+        return letters.generateAcceptanceLetter(data, year, date);
+      },
+    },
     "@/lib/adminAccess": { checkAdminAccess: async () => ({ status: "ok" }) },
     "@/lib/applications": { findAdminApplication: async () => application },
     nodemailer: { createTransport: () => ({ sendMail: async (value) => { sent++; mail = value; return { accepted }; } }) },
@@ -129,8 +141,13 @@ test("sending requires a valid year and applicant, and reports rejected student 
     const invalidYear = await send({ applicationId: id });
     assert.equal(invalidYear.status, 400);
     assert.match((await invalidYear.json()).error, /intake year/);
-    const response = await send({ applicationId: id, intakeYear: 2027 });
+    const invalidDate = await send({ applicationId: id, intakeYear: 2027, commencementDate: "2027-02-29" });
+    assert.equal(invalidDate.status, 400);
+    assert.match((await invalidDate.json()).error, /commencement date/);
+    assert.equal(sent, 0);
+    const response = await send({ applicationId: id, intakeYear: 2027, commencementDate: "2027-01-15" });
     assert.equal(response.status, 200);
+    assert.equal(generatedDate, "2027-01-15");
     assert.match((await response.json()).message, /admin copy was not accepted/);
     assert.equal(sent, 1);
     assert.equal(mail.to, applicant.emailAddress);

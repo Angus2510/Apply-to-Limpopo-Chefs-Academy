@@ -32,6 +32,7 @@ export function SendAcceptanceLetterButton({
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [intakeYear, setIntakeYear] = useState("");
+  const [commencementDate, setCommencementDate] = useState("");
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const handleSendLetter = async () => {
@@ -51,6 +52,7 @@ export function SendAcceptanceLetterButton({
         body: JSON.stringify({
           applicationId,
           intakeYear: Number(intakeYear),
+          commencementDate: commencementDate || undefined,
         }),
       });
 
@@ -102,7 +104,11 @@ export function SendAcceptanceLetterButton({
       <AlertDialog open={isOpen} onOpenChange={(open) => {
         if (!isLoading) {
           setIsOpen(open);
-          if (open) setMessage(null);
+          if (open) {
+            setMessage(null);
+            setIntakeYear("");
+            setCommencementDate("");
+          }
         }
       }}>
         <AlertDialogContent>
@@ -134,6 +140,17 @@ export function SendAcceptanceLetterButton({
               className="rounded border px-3 py-2"
               disabled={isLoading}
             />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Commencement date (optional)
+            <input
+              type="date"
+              value={commencementDate}
+              onChange={(event) => setCommencementDate(event.target.value)}
+              className="rounded border px-3 py-2"
+              disabled={isLoading}
+            />
+            <span className="text-sm font-normal text-gray-600">Leave blank if the date is not yet confirmed.</span>
           </label>
           {message?.type === "error" && (
             <p role="alert" className="rounded-md bg-red-50 p-2 text-sm text-red-800">{message.text}</p>

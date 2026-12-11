@@ -30,9 +30,12 @@ export async function POST(request: NextRequest) {
   const requestData = acceptanceLetterSchema.safeParse(body);
   if (!requestData.success) {
     const invalidReference = requestData.error.issues.some((issue) => issue.path[0] === "applicationId");
+    const invalidDate = requestData.error.issues.some((issue) => issue.path[0] === "commencementDate");
     const error = invalidReference
       ? "Invalid application reference. Refresh the dashboard and try again."
-      : "Enter a four-digit intake year between 2000 and 2100.";
+      : invalidDate
+        ? "Enter a valid commencement date."
+        : "Enter a four-digit intake year between 2000 and 2100.";
     return NextResponse.json({ error }, { status: 400 });
   }
 
@@ -73,7 +76,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The existing email service is not configured on this server." }, { status: 503 });
     }
 
-    const doc = generateAcceptanceLetter(applicant.data, requestData.data.intakeYear);
+    const doc = generateAcceptanceLetter(applicant.data, requestData.data.intakeYear, requestData.data.commencementDate);
     const pdf = await new Promise<Buffer>((resolve, reject) => {
       const chunks: Buffer[] = [];
       doc.on("data", (chunk: Buffer) => chunks.push(chunk));
