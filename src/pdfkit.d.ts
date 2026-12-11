@@ -37,6 +37,7 @@ declare module 'pdfkit' {
       fontSize(size: number): this;
       font(name: string): this;
       moveDown(lines?: number): this;
+      page: { width: number };
       y: number;
     }
   

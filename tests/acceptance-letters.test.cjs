@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Module = require("node:module");
 const ts = require("typescript");
+const { PDFDocument, PDFName } = require("pdf-lib");
 
 function load(relativePath, mocks = {}) {
   const filename = path.resolve(relativePath);
@@ -28,7 +29,10 @@ const applicant = {
 
 test("letters use the selected course, campus, intake and explicit year without invented claims", () => {
   const lines = [];
+  const images = [];
   class FakeDocument {
+    page = { width: 595.28 };
+    image(...args) { images.push(args); return this; }
     fontSize() { return this; }
     font() { return this; }
     moveDown() { return this; }
@@ -39,8 +43,12 @@ test("letters use the selected course, campus, intake and explicit year without 
   });
   for (const choiceOfCourse of schemas.newApplyInitialValuesSchema.shape.choiceOfCourse.unwrap().options) {
     lines.length = 0;
+    images.length = 0;
     const data = letters.acceptanceApplicantSchema.parse({ ...applicant, choiceOfCourse });
     letters.generateAcceptanceLetter(data, 2027);
+    assert.equal(images.length, 1);
+    assert.equal(images[0][0], path.join(process.cwd(), "public", "img", "logo.png"));
+    assert.equal(images[0][1] + images[0][3].fit[0] / 2, 595.28 / 2);
     const text = lines.join("\n");
     const [programme, duration] = choiceOfCourse.split(" - ");
     assert.ok(text.includes(programme));
@@ -62,7 +70,11 @@ test("generates a real PDF with the selected course", async () => {
   });
   doc.end();
   await done;
-  assert.equal(Buffer.concat(chunks).subarray(0, 5).toString(), "%PDF-");
+  const pdf = Buffer.concat(chunks);
+  assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+  const parsed = await PDFDocument.load(pdf);
+  assert.equal(parsed.getPageCount(), 1);
+  assert.ok(parsed.getPage(0).node.Resources().has(PDFName.of("XObject")));
 });
 
 test("sending requires a valid year and applicant, and reports rejected student recipients", async () => {

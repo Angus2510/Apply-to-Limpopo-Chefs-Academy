@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import path from "path";
 import { z } from "zod";
 import { newApplyInitialValuesSchema } from "@/schemas";
 
@@ -32,6 +33,16 @@ export function generateAcceptanceLetter(
     size: "A4",
     margins: { top: 50, bottom: 50, left: 50, right: 50 },
   });
+
+  const logoWidth = 180;
+  const logoHeight = 90;
+  doc.image(
+    path.join(process.cwd(), "public", "img", "logo.png"),
+    (doc.page.width - logoWidth) / 2,
+    50,
+    { fit: [logoWidth, logoHeight], align: "center" },
+  );
+  doc.y = 50 + logoHeight + 10;
 
   doc.fontSize(10).text(new Date().toLocaleDateString("en-ZA", {
     timeZone: "Africa/Johannesburg",
