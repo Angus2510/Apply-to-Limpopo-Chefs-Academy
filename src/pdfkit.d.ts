@@ -24,6 +24,7 @@ declare module 'pdfkit' {
         oblique?: boolean;
         bold?: boolean;
         continued?: boolean;
+        width?: number;
       }
     }
   
@@ -37,7 +38,17 @@ declare module 'pdfkit' {
       fontSize(size: number): this;
       font(name: string): this;
       moveDown(lines?: number): this;
-      page: { width: number };
+      heightOfString(text: string, options?: PDFKit.TextOptions): number;
+      save(): this;
+      restore(): this;
+      lineWidth(width: number): this;
+      strokeColor(color: string): this;
+      fillColor(color: string): this;
+      rect(x: number, y: number, width: number, height: number): this;
+      fillAndStroke(): this;
+      stroke(): this;
+      page: { width: number; height: number };
+      x: number;
       y: number;
     }
   

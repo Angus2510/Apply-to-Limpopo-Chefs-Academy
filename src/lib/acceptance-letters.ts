@@ -59,12 +59,33 @@ export function generateAcceptanceLetter(
   );
   doc.moveDown();
   doc.font("Helvetica-Bold").text("Your acceptance details are as follows:");
-  doc.font("Helvetica").moveDown(0.5);
-  doc.text(`Programme: ${programme}`);
-  doc.text(`Campus: ${applicant.campusChoice}`);
-  doc.text(`Duration: ${duration}`);
-  doc.text(`Intake: ${intake}`);
-  doc.text("Commencement date: To be confirmed");
+  doc.moveDown(0.5);
+  const left = 50;
+  const tableWidth = doc.page.width - 100;
+  const labelWidth = tableWidth / 3;
+  const valueWidth = tableWidth - labelWidth;
+  const padding = 7;
+  const rows = [
+    ["Programme", programme],
+    ["Campus", applicant.campusChoice],
+    ["Duration", duration],
+    ["Intake", intake],
+    ["Commencement date", "To be confirmed"],
+  ];
+  for (const [label, value] of rows) {
+    const labelHeight = doc.font("Helvetica-Bold").heightOfString(label, { width: labelWidth - padding * 2 });
+    const valueHeight = doc.font("Helvetica").heightOfString(value, { width: valueWidth - padding * 2 });
+    const rowHeight = Math.max(labelHeight, valueHeight) + padding * 2;
+    if (doc.y + rowHeight > doc.page.height - 50) doc.addPage();
+    const top = doc.y;
+    doc.save().lineWidth(0.5).strokeColor("#c6ceca").fillColor("#e7efeb")
+      .rect(left, top, labelWidth, rowHeight).fillAndStroke()
+      .rect(left + labelWidth, top, valueWidth, rowHeight).stroke().restore();
+    doc.font("Helvetica-Bold").text(label, left + padding, top + padding, { width: labelWidth - padding * 2 });
+    doc.font("Helvetica").text(value, left + labelWidth + padding, top + padding, { width: valueWidth - padding * 2 });
+    doc.y = top + rowHeight;
+  }
+  doc.x = left;
   doc.moveDown();
   doc.text(
     "We look forward to welcoming you and wish you every success in your culinary journey. Should you have any questions, please contact the Admissions Department.",

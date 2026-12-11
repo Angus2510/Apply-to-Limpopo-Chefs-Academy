@@ -30,13 +30,24 @@ const applicant = {
 test("letters use the selected course, campus, intake and explicit year without invented claims", () => {
   const lines = [];
   const images = [];
+  const cells = [];
   class FakeDocument {
-    page = { width: 595.28 };
+    page = { width: 595.28, height: 841.89 };
     image(...args) { images.push(args); return this; }
     fontSize() { return this; }
     font() { return this; }
     moveDown() { return this; }
-    text(value) { lines.push(value); return this; }
+    text(value, x, y, options) { lines.push({ value, x, y, options }); return this; }
+    heightOfString(value, options) { return Math.ceil(value.length * 5 / options.width) * 12; }
+    save() { return this; }
+    restore() { return this; }
+    lineWidth() { return this; }
+    strokeColor() { return this; }
+    fillColor() { return this; }
+    rect(...args) { cells.push(args); return this; }
+    fillAndStroke() { return this; }
+    stroke() { return this; }
+    addPage() { this.y = 50; return this; }
   }
   const letters = load(String.raw`src\lib\acceptance-letters.ts`, {
     "@/schemas": schemas, pdfkit: FakeDocument,
@@ -44,18 +55,24 @@ test("letters use the selected course, campus, intake and explicit year without 
   for (const choiceOfCourse of schemas.newApplyInitialValuesSchema.shape.choiceOfCourse.unwrap().options) {
     lines.length = 0;
     images.length = 0;
+    cells.length = 0;
     const data = letters.acceptanceApplicantSchema.parse({ ...applicant, choiceOfCourse });
     letters.generateAcceptanceLetter(data, 2027);
     assert.equal(images.length, 1);
     assert.equal(images[0][0], path.join(process.cwd(), "public", "img", "logo.png"));
     assert.equal(images[0][1] + images[0][3].fit[0] / 2, 595.28 / 2);
-    const text = lines.join("\n");
+    const text = lines.map((line) => line.value).join("\n");
     const [programme, duration] = choiceOfCourse.split(" - ");
     assert.ok(text.includes(programme));
-    assert.ok(text.includes(`Duration: ${duration}`));
-    assert.ok(text.includes("Campus: Polokwane"));
+    assert.ok(text.includes(duration));
+    assert.ok(text.includes("Polokwane"));
     assert.ok(text.includes("January 2027"));
     assert.doesNotMatch(text, /NQF|Mokopane|enclosed|deadline|reception@gmail/);
+    assert.equal(cells.length, 10);
+    const programmeLabel = lines.find((line) => line.value === "Programme");
+    const programmeValue = lines.find((line) => line.value === programme);
+    assert.equal(programmeLabel.y, programmeValue.y);
+    assert.ok(programmeLabel.x < programmeValue.x);
   }
 });
 
