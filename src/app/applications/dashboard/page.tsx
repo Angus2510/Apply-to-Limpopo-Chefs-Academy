@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { checkAdminAccess } from "@/lib/adminAccess";
 import { ADMIN_PAGE_SIZE, getReferralCounts, listAdminApplications } from "@/lib/applications";
+import { AdminApplicationsTable } from "@/components/admin-applications-table";
 
 export const dynamic = "force-dynamic";
 
@@ -65,30 +66,7 @@ export default async function Dashboard({
       </section>
       <section>
         <h2 className="text-xl font-semibold">Applications</h2>
-        <div className="mt-3 overflow-x-auto rounded border bg-white">
-          <table className="w-full text-left text-sm">
-            <thead><tr className="border-b">
-              <th className="p-3">Applicant</th><th className="p-3">Submitted</th>
-              <th className="p-3">Referral source</th><th className="p-3">Payment</th><th className="p-3">Email</th>
-            </tr></thead>
-            <tbody>
-              {applications.slice(0, ADMIN_PAGE_SIZE).map((application) => (
-                <tr key={application.id} className="border-b">
-                  <td className="p-3">
-                    <Link className="text-blue-700 underline" href={`/applications/dashboard/${application.id}`}>
-                      {[application.application_data.studentName, application.application_data.studentSurname].filter(Boolean).join(" ") || application.id}
-                    </Link>
-                  </td>
-                  <td className="p-3">{new Date(application.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })}</td>
-                  <td className="p-3">{application.application_data.referralSource || "Not provided"}</td>
-                  <td className="p-3">{application.payment_status}</td>
-                  <td className="p-3">{application.email_status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {applications.length === 0 && <p className="p-3">No applications on this page.</p>}
-        </div>
+        <AdminApplicationsTable applications={applications.slice(0, ADMIN_PAGE_SIZE)} />
         <nav className="mt-4 flex gap-4" aria-label="Application pages">
           {page > 1 && <Link className="text-blue-700 underline" href={`/applications/dashboard?page=${page - 1}`}>Previous</Link>}
           <span>Page {page}</span>

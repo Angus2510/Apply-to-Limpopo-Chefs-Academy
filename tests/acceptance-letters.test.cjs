@@ -1,0 +1,110 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const Module = require("node:module");
+const ts = require("typescript");
+
+function load(relativePath, mocks = {}) {
+  const filename = path.resolve(relativePath);
+  const source = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
+  }).outputText;
+  const loaded = new Module(filename, module);
+  loaded.filename = filename;
+  loaded.paths = Module._nodeModulePaths(path.dirname(filename));
+  const originalRequire = loaded.require.bind(loaded);
+  loaded.require = (name) => Object.hasOwn(mocks, name) ? mocks[name] : originalRequire(name);
+  loaded._compile(source, filename);
+  return loaded.exports;
+}
+
+const schemas = load(String.raw`src\schemas.ts`);
+const applicant = {
+  emailAddress: "student@example.com", studentName: "Test", studentSurname: "Applicant",
+  studentIdNumber: "123", campusChoice: "Polokwane", intake: "January",
+  choiceOfCourse: "International Cruise Ship Culinary Program Diploma: Food Preparation & Culinary Arts - 20 Months",
+};
+
+test("letters use the selected course, campus, intake and explicit year without invented claims", () => {
+  const lines = [];
+  class FakeDocument {
+    fontSize() { return this; }
+    font() { return this; }
+    moveDown() { return this; }
+    text(value) { lines.push(value); return this; }
+  }
+  const letters = load(String.raw`src\lib\acceptance-letters.ts`, {
+    "@/schemas": schemas, pdfkit: FakeDocument,
+  });
+  for (const choiceOfCourse of schemas.newApplyInitialValuesSchema.shape.choiceOfCourse.unwrap().options) {
+    lines.length = 0;
+    const data = letters.acceptanceApplicantSchema.parse({ ...applicant, choiceOfCourse });
+    letters.generateAcceptanceLetter(data, 2027);
+    const text = lines.join("\n");
+    const [programme, duration] = choiceOfCourse.split(" - ");
+    assert.ok(text.includes(programme));
+    assert.ok(text.includes(`Duration: ${duration}`));
+    assert.ok(text.includes("Campus: Polokwane"));
+    assert.ok(text.includes("January 2027"));
+    assert.doesNotMatch(text, /NQF|Mokopane|enclosed|deadline|reception@gmail/);
+  }
+});
+
+test("generates a real PDF with the selected course", async () => {
+  const letters = load(String.raw`src\lib\acceptance-letters.ts`, { "@/schemas": schemas });
+  const doc = letters.generateAcceptanceLetter(letters.acceptanceApplicantSchema.parse(applicant), 2027);
+  const chunks = [];
+  doc.on("data", (chunk) => chunks.push(chunk));
+  const done = new Promise((resolve, reject) => {
+    doc.on("end", resolve);
+    doc.on("error", reject);
+  });
+  doc.end();
+  await done;
+  assert.equal(Buffer.concat(chunks).subarray(0, 5).toString(), "%PDF-");
+});
+
+test("sending requires a valid year and applicant, and reports rejected student recipients", async () => {
+  const letters = load(String.raw`src\lib\acceptance-letters.ts`, { "@/schemas": schemas });
+  let application = { application_data: applicant };
+  let accepted = ["student@example.com"];
+  let sent = 0;
+  let mail;
+  const route = load(String.raw`src\app\api\send-acceptance-letter\route.ts`, {
+    "@/lib/acceptance-letters": letters,
+    "@/lib/adminAccess": { checkAdminAccess: async () => ({ status: "ok" }) },
+    "@/lib/applications": { findAdminApplication: async () => application },
+    nodemailer: { createTransport: () => ({ sendMail: async (value) => { sent++; mail = value; return { accepted }; } }) },
+  });
+  const names = ["SMTP_HOST", "SMTP_PORT", "EMAIL_USER", "EMAIL_PASS"];
+  const old = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  Object.assign(process.env, { SMTP_HOST: "smtp.example.com", SMTP_PORT: "465", EMAIL_USER: "sender@example.com", EMAIL_PASS: "test" });
+  const send = (payload) => route.POST(new Request("http://localhost/api/send-acceptance-letter", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+  }));
+  const id = "346b1493-1a34-4861-bb34-8d77800fe40b";
+  try {
+    const invalidYear = await send({ applicationId: id });
+    assert.equal(invalidYear.status, 400);
+    assert.match((await invalidYear.json()).error, /intake year/);
+    const response = await send({ applicationId: id, intakeYear: 2027 });
+    assert.equal(response.status, 200);
+    assert.match((await response.json()).message, /admin copy was not accepted/);
+    assert.equal(sent, 1);
+    assert.equal(mail.to, applicant.emailAddress);
+    assert.equal(mail.attachments[0].content.subarray(0, 5).toString(), "%PDF-");
+    application = { application_data: { ...applicant, campusChoice: undefined, intake: "February" } };
+    const invalidApplicant = await send({ applicationId: id, intakeYear: 2027 });
+    assert.equal(invalidApplicant.status, 400);
+    assert.equal((await invalidApplicant.json()).error, "Cannot send: missing or invalid campus, intake month. Check the application details.");
+    assert.equal(sent, 1);
+    application = { application_data: applicant };
+    accepted = ["admin@example.com"];
+    assert.equal((await send({ applicationId: id, intakeYear: 2027 })).status, 502);
+  } finally {
+    for (const name of names) {
+      if (old[name] === undefined) delete process.env[name]; else process.env[name] = old[name];
+    }
+  }
+});

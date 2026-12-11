@@ -1,0 +1,68 @@
+import PDFDocument from "pdfkit";
+import { z } from "zod";
+import { newApplyInitialValuesSchema } from "@/schemas";
+
+export const acceptanceLetterSchema = z.object({
+  applicationId: z.string().uuid(),
+  intakeYear: z.number().int().min(2000).max(2100),
+});
+
+export const acceptanceApplicantSchema = z.object({
+  emailAddress: z.string().email(),
+  studentName: z.string().trim().min(1),
+  studentSurname: z.string().trim().min(1),
+  studentIdNumber: z.string().trim().min(1),
+  choiceOfCourse: newApplyInitialValuesSchema.shape.choiceOfCourse.unwrap(),
+  campusChoice: z.enum(["Mokopane", "Polokwane"]),
+  intake: z.enum(["January", "July"]),
+});
+
+export type AcceptanceApplicant = z.infer<typeof acceptanceApplicantSchema>;
+
+export function generateAcceptanceLetter(
+  applicant: AcceptanceApplicant,
+  intakeYear: number,
+): PDFDocument {
+  const course = applicant.choiceOfCourse.match(/^(.+) - (\d+ (?:Months|Years))$/i);
+  if (!course) throw new Error("Course duration is not available");
+
+  const [, programme, duration] = course;
+  const intake = `${applicant.intake} ${intakeYear}`;
+  const doc = new PDFDocument({
+    size: "A4",
+    margins: { top: 50, bottom: 50, left: 50, right: 50 },
+  });
+
+  doc.fontSize(10).text(new Date().toLocaleDateString("en-ZA", {
+    timeZone: "Africa/Johannesburg",
+  }), { align: "right" });
+  doc.moveDown();
+  doc.fontSize(11).font("Helvetica-Bold").text(`RE: LETTER OF ACCEPTANCE - ${programme}`, { underline: true });
+  doc.moveDown();
+  doc.fontSize(10).font("Helvetica");
+  doc.text(`Name & Surname: ${applicant.studentName} ${applicant.studentSurname}`);
+  doc.text(`ID Number: ${applicant.studentIdNumber}`);
+  doc.moveDown();
+  doc.text(
+    `Congratulations! We are delighted to inform you that your application has been successful, and you have been accepted into ${programme} at Limpopo Chefs Academy for the ${intake} intake.`,
+  );
+  doc.moveDown();
+  doc.font("Helvetica-Bold").text("Your acceptance details are as follows:");
+  doc.font("Helvetica").moveDown(0.5);
+  doc.text(`Programme: ${programme}`);
+  doc.text(`Campus: ${applicant.campusChoice}`);
+  doc.text(`Duration: ${duration}`);
+  doc.text(`Intake: ${intake}`);
+  doc.text("Commencement date: To be confirmed");
+  doc.moveDown();
+  doc.text(
+    "We look forward to welcoming you and wish you every success in your culinary journey. Should you have any questions, please contact the Admissions Department.",
+  );
+  doc.moveDown(2);
+  doc.text("Yours sincerely,");
+  doc.moveDown(2);
+  doc.text("Thandi Wendy Lekalakala");
+  doc.text("Student Support Officer");
+
+  return doc;
+}

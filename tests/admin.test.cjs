@@ -20,7 +20,16 @@ function load(relativePath, mocks = {}) {
   loaded.filename = filename;
   loaded.paths = Module._nodeModulePaths(path.dirname(filename));
   const originalRequire = loaded.require.bind(loaded);
-  loaded.require = (name) => Object.hasOwn(mocks, name) ? mocks[name] : originalRequire(name);
+  loaded.require = (name) => {
+    if (Object.hasOwn(mocks, name)) return mocks[name];
+    if (name === "@/components/admin-applications-table") {
+      return load(String.raw`src\components\admin-applications-table.tsx`, mocks);
+    }
+    if (name === "@/components/send-acceptance-letter-button") {
+      return { SendAcceptanceLetterButton: () => null };
+    }
+    return originalRequire(name);
+  };
   loaded._compile(source, filename);
   return loaded.exports;
 }

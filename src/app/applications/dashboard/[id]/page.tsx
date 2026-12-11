@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { checkAdminAccess } from "@/lib/adminAccess";
 import { findAdminApplication } from "@/lib/applications";
+import { SendAcceptanceLetterButton } from "@/components/send-acceptance-letter-button";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,17 @@ export default async function ApplicationDetails({ params }: { params: { id: str
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 p-6">
-      <Link href="/applications/dashboard" className="text-blue-700 underline">Back to applications</Link>
+      <div className="flex items-center justify-between">
+        <Link href="/applications/dashboard" className="text-blue-700 underline">Back to applications</Link>
+        <SendAcceptanceLetterButton
+          applicationId={application.id}
+          studentEmail={application.application_data.emailAddress}
+          courseName={application.application_data.choiceOfCourse}
+          campus={application.application_data.campusChoice}
+          intakeMonth={application.application_data.intake}
+          studentName={`${application.application_data.studentName || ""} ${application.application_data.studentSurname || ""}`.trim()}
+        />
+      </div>
       <h1 className="text-3xl font-bold">Application details</h1>
       <section className="rounded border bg-white p-5">
         <h2 className="mb-3 text-xl font-semibold">Submission and payment</h2>

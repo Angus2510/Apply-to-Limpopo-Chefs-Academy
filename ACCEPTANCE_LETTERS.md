@@ -1,0 +1,23 @@
+# Acceptance letters
+
+From the applications dashboard or an applicant's details page, choose **Send
+Letter**, enter the confirmed four-digit intake year, and confirm the recipient.
+The applicant receives a PDF and the admin address receives a copy. A successful
+response means the mail server accepted the applicant's address, not that the
+message was delivered.
+
+The letter uses the applicant's saved name, ID, course, course duration, campus
+and intake month, plus the year entered by the admin. Sending is blocked if
+these saved details are missing or invalid. NQF levels are omitted until
+verified, and the commencement date is marked as unconfirmed. The cruise course
+uses the 20-month duration shown on the application form. No other documents
+are attached.
+
+Email uses the existing application email configuration: `SMTP_HOST`,
+`SMTP_PORT`, `EMAIL_USER` and `EMAIL_PASS`. These must be configured on the
+server running the application. This uses implicit TLS, as does the existing
+submission mailer, but requires a valid server certificate. The dashboard's
+existing email status refers to submission emails, not acceptance letters.
+Acceptance-letter sends are not recorded or deduplicated.
+
+Run the focused checks with `node --test tests/acceptance-letters.test.cjs`.

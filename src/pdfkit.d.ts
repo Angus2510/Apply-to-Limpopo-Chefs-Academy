@@ -30,9 +30,14 @@ declare module 'pdfkit' {
     class PDFDocument extends Readable {
       constructor(options?: PDFKit.DocumentOptions);
       addPage(options?: PDFKit.DocumentOptions): this;
-      text(text: string, x?: number, y?: number, options?: PDFKit.TextOptions): this;
+      text(text: string, options?: PDFKit.TextOptions): this;
+      text(text: string, x: number, y: number, options?: PDFKit.TextOptions): this;
       image(src: string | Buffer, x?: number, y?: number, options?: { fit?: number[]; align?: 'center' }): this;
       end(): void;
+      fontSize(size: number): this;
+      font(name: string): this;
+      moveDown(lines?: number): this;
+      y: number;
     }
   
     export = PDFDocument;
