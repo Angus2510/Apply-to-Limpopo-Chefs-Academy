@@ -1,8 +1,7 @@
 # Acceptance letters
 
 From the applications dashboard or an applicant's details page, choose **Send
-Letter**, enter the confirmed four-digit intake year and, if known, the
-commencement date, and confirm the recipient.
+Letter**, enter the confirmed four-digit intake year, and confirm the recipient.
 The applicant receives a PDF and the admin address receives a copy. A successful
 response means the mail server accepted the applicant's address, not that the
 message was delivered.
@@ -10,7 +9,7 @@ message was delivered.
 The letter uses the applicant's saved name, ID, course, course duration, campus
 and intake month, plus the year entered by the admin. Sending is blocked if
 these saved details are missing or invalid. NQF levels are omitted until
-verified. The commencement date is marked as unconfirmed if left blank. The cruise course
+verified. The cruise course
 uses the 20-month duration shown on the application form. No other documents
 are attached.
 

@@ -6,7 +6,6 @@ import { newApplyInitialValuesSchema } from "@/schemas";
 export const acceptanceLetterSchema = z.object({
   applicationId: z.string().uuid(),
   intakeYear: z.number().int().min(2000).max(2100),
-  commencementDate: z.string().date().optional(),
 });
 
 export const acceptanceApplicantSchema = z.object({
@@ -24,7 +23,6 @@ export type AcceptanceApplicant = z.infer<typeof acceptanceApplicantSchema>;
 export function generateAcceptanceLetter(
   applicant: AcceptanceApplicant,
   intakeYear: number,
-  commencementDate?: string,
 ): PDFDocument {
   const course = applicant.choiceOfCourse.match(/^(.+) - (\d+ (?:Months|Years))$/i);
   if (!course) throw new Error("Course duration is not available");
@@ -67,17 +65,18 @@ export function generateAcceptanceLetter(
   doc.fontSize(11).text(new Date().toLocaleDateString("en-ZA", {
     timeZone: "Africa/Johannesburg",
   }), { align: "right" });
-  doc.moveDown(1.5);
-  doc.fontSize(12).font("Helvetica-Bold").text(`RE: LETTER OF ACCEPTANCE - ${programme}`, { underline: true });
-  doc.moveDown(1.5);
+  doc.moveDown(2);
+  doc.fontSize(12).font("Helvetica-Bold").text("LETTER OF ACCEPTANCE");
+  doc.text(programme);
+  doc.moveDown(2.5);
   doc.fontSize(11).font("Helvetica");
   doc.text(`Name & Surname: ${applicant.studentName} ${applicant.studentSurname}`);
   doc.text(`ID Number: ${applicant.studentIdNumber}`);
-  doc.moveDown(1.5);
+  doc.moveDown(2);
   doc.text(
     `Congratulations! We are delighted to inform you that your application has been successful, and you have been accepted into ${programme} at Limpopo Chefs Academy for the ${intake} intake.`,
   );
-  doc.moveDown(1.5);
+  doc.moveDown(2);
   doc.font("Helvetica-Bold").text("Your acceptance details are as follows:");
   doc.moveDown(0.5);
   const left = 50;
@@ -86,11 +85,9 @@ export function generateAcceptanceLetter(
   const valueWidth = tableWidth - labelWidth;
   const padding = 11;
   const rows = [
-    ["Programme", programme],
     ["Campus", applicant.campusChoice],
     ["Duration", duration],
     ["Intake", intake],
-    ["Commencement date", commencementDate ? commencementDate.split("-").reverse().join("/") : "To be confirmed"],
   ];
   for (const [label, value] of rows) {
     const labelHeight = doc.font("Helvetica-Bold").heightOfString(label, { width: labelWidth - padding * 2 });
@@ -106,13 +103,13 @@ export function generateAcceptanceLetter(
     doc.y = top + rowHeight;
   }
   doc.x = left;
-  doc.moveDown(1.5);
+  doc.moveDown(2);
   doc.text(
     "We look forward to welcoming you and wish you every success in your culinary journey. Should you have any questions, please contact the Admissions Department.",
   );
-  doc.moveDown(3.5);
+  doc.moveDown(4);
   doc.text("Yours sincerely,");
-  doc.moveDown(3.5);
+  doc.moveDown(4);
   doc.text("Thandi Wendy Lekalakala");
   doc.text("Student Support Officer");
 
